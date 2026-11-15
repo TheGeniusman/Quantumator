@@ -269,10 +269,15 @@ GRAPH (wie GeoGebra – Reiter „Graph“, jede Zeile = ein Objekt)
                polygon(A;B;(0;4))
  Fläche        flaeche(x^2;0;2) → Integral wird berechnet
  Analysis      ableitung(sin(x);x) · tangente(x^2;x;1) · integral(x^2;x)
- 3D            z=sin(x)*cos(y) → Knopf „3D“, Ziehen = drehen, 2 Finger = zoomen
+ 3D            z=sin(x)*cos(y) → Knopf „3D“ · 1 Finger = drehen · 2 Finger = zoomen und
+               verschieben (unbegrenztes Koordinatensystem wie in 2D)
  Knöpfe        ⌂ einpassen · 1:1 gleiche Achsen · Gitter/Fein/Polar/Aus
-               ◎ Nullstellen, Hoch-/Tiefpunkte, Schnittpunkte, y-Achsenabschnitt
-               ⌖ Spur (Finger entlang der Kurve, zeigt f′) · ⤢ Vollbild
+               ◎ Nullstellen, Extrema, Schnittpunkte, Achsenabschnitte – für JEDE Art:
+                 Funktion, Kreis/Implizit, Parameter, Polar, Strecke, Gerade, Polygon,
+                 Ungleichung (Rand) und 3D (höchster/tiefster Punkt)
+               ⌖ Spur: Finger entlang der Kurve – hält das nächste Objekt fest, zeigt
+                 Koordinaten und Steigung (bei jeder Kurvenart; 3D: (x | y | z))
+               ⤢ Vollbild
  Bedienung     Tippen = Koordinaten · Doppeltippen = einpassen
                Zwei Finger waagerecht/senkrecht = nur diese Achse zoomen
  Punkte mit ;  schreiben, z. B. (1;2); mit Dezimalkomma ist (1,2) ebenfalls ein Punkt.
@@ -726,7 +731,7 @@ nav .ind{border-radius:14px;transform:translateX(calc(var(--i,0) * 100%))}
 .ucards{grid-template-columns:repeat(2,minmax(0,1fr))}
 .uhead .tabs,#usubs,.gbar{flex-wrap:wrap;overflow:visible}
 .sheet{max-height:92dvh;overflow:auto}
-@media (max-height:640px){#preview{display:none!important}#status{display:none}#result .echo,.echoTex{display:none}}
+@media (max-height:640px){#status{display:none}#result .echo,.echoTex{display:none}}
 @media (max-width:380px){.brand b{letter-spacing:.8px}.brand{padding-right:7px}.tool{min-width:30px}}
 
 /* ===== Layout: Querformat – derselbe Bildschirm, breiter angeordnet (keine zweite Seite daneben) ===== */
@@ -771,9 +776,12 @@ body[data-view=calc] main{overflow:hidden}
 
 /* ===== Stabiles Layout: Änderungen im Anzeigebereich dürfen die Tastatur NIE bewegen ===== */
 #v-calc .dsp{flex:0 0 auto}
-#v-calc .dsp>.inner{flex:0 0 auto}
+#v-calc,#v-calc .dsp,#v-calc .kp{min-width:0}
+#v-calc .dsp>.inner{flex:1 1 0;min-width:0}
+#v-calc .kp>.inner{min-width:0}
 #preview{display:block;flex:0 0 auto;height:clamp(40px,6.4vh,56px);margin:5px 1px 0;padding:2px 10px;overflow:hidden;animation:none;font-size:19px}
-#preview.empty{visibility:hidden}
+#preview.empty{opacity:.55;border-style:dashed}
+#preview.empty::before{content:"Formel-Vorschau  ∫ ∑ √ …";color:var(--dim);font:12px system-ui;letter-spacing:.4px;line-height:44px}
 #preview .tex{vertical-align:top}
 #status{height:15px;line-height:15px;overflow:hidden;white-space:nowrap;flex:0 0 auto;margin:3px 3px}
 #result{flex:0 0 auto;height:clamp(84px,15vh,136px);min-height:0;max-height:none;overflow:auto}
@@ -781,11 +789,11 @@ body[data-view=calc] main{overflow:hidden}
 .echoTex{max-height:3.6em;overflow:hidden}
 @media (orientation:portrait) and (max-height:700px){#result{height:64px}}
 @media (orientation:landscape) and (min-width:520px){
- #v-calc .dsp>.inner{flex:1 1 auto}
+ #v-calc .dsp>.inner{flex:1 1 0;min-width:0}
  #result{flex:1 1 auto;height:auto;min-height:60px}
  #preview{height:46px}
 }
-@media (max-height:640px){#preview{display:none!important}}
+@media (orientation:portrait) and (max-height:640px){#preview{display:none!important}}
 </style>
 </head>
 <body>
@@ -986,10 +994,10 @@ let pvT = null, pvSeq = 0;
 function schedulePreview(){ clearTimeout(pvT); pvT = setTimeout(doPreview, 220); }
 async function doPreview(){
   const t = inp.value.trim(), box = $('#preview');
-  if (!t){ box.classList.add('empty'); return; }
+  if (!t){ box.innerHTML = ''; box.classList.add('empty'); return; }
   const my = ++pvSeq;
   try { const r = await post('/api/preview', {text:t, dec:st.dec}); if (my !== pvSeq) return;
-    if (r.tex){ box.innerHTML = texToHtml(r.tex, {dec:st.dec}); box.classList.remove('empty'); fitTex(box, 19, 10, true); } else box.classList.add('empty'); } catch(e){}
+    if (r.tex){ box.innerHTML = texToHtml(r.tex, {dec:st.dec}); box.classList.remove('empty'); fitTex(box, 19, 10, true); } else { box.innerHTML = ''; box.classList.add('empty'); } } catch(e){}
 }
 inp.addEventListener('input', schedulePreview);
 function clearInp(){ inp.value = ''; schedulePreview(); }
@@ -1154,6 +1162,265 @@ function specialPoints(fl,P,x0,x1){
 }
 function simpson(f,P,a,b,n){if(!isFinite(a)||!isFinite(b)||a===b)return 0;n=n||400;const h=(b-a)/n;let s=evalAt(f,a,0,0,P)+evalAt(f,b,0,0,P);for(let i=1;i<n;i++)s+=evalAt(f,a+i*h,0,0,P)*(i%2?4:2);return s*h/3;}
 /*GE-END*/
+/*GEO-BEGIN*/
+const CURVE_KINDS = new Set(['func','implicit','param','polar','vline','line','segment','polygon','ineq']);
+function mkG(V,W,H){return {V,W,H,sx:(V.x1-V.x0)/W,sy:(V.y1-V.y0)/H};}
+const g2x=(g,px)=>g.V.x0+px*g.sx, g2y=(g,py)=>g.V.y1-py*g.sy, gX=(g,x)=>(x-g.V.x0)/g.sx, gY=(g,y)=>(g.V.y1-y)/g.sy;
+function curveParam(it,P,t){const c=it.c;if(it.kind==='polar'){const r=evalAt(c.js,0,0,t,P);return [r*Math.cos(t),r*Math.sin(t)];}return [evalAt(c.jx,0,0,t,P),evalAt(c.jy,0,0,t,P)];}
+/* jede Kurvenart als Streckenzug in Pixeln: [x1,y1,x2,y2,…] */
+function curveSegs(it,P,g){
+  const k=it.kind,c=it.c,W=g.W,H=g.H,out=[];
+  if(k==='func'){
+    let px0=0,py0=0,ok=false;
+    for(let px=0;px<=W;px++){
+      const y=evalAt(c.js,g2x(g,px),0,0,P);
+      if(!isFinite(y)){ok=false;continue;}
+      const py=gY(g,y);if(Math.abs(py)>1e5){ok=false;continue;}
+      if(ok&&Math.abs(py-py0)<=H*1.5)out.push(px0,py0,px,py);
+      px0=px;py0=py;ok=true;
+    }
+  }else if(k==='param'||k==='polar'){
+    const a=evalAt(c.lo,0,0,0,P),b=evalAt(c.hi,0,0,0,P);
+    if(isFinite(a)&&isFinite(b)&&a!==b){
+      const N=2000,lim=Math.max(W,H)*2;let ok=false,px0=0,py0=0;
+      for(let n=0;n<=N;n++){
+        const p=curveParam(it,P,a+(b-a)*n/N);
+        if(!isFinite(p[0])||!isFinite(p[1])){ok=false;continue;}
+        const px=gX(g,p[0]),py=gY(g,p[1]);if(Math.abs(px)>1e5||Math.abs(py)>1e5){ok=false;continue;}
+        if(ok&&Math.hypot(px-px0,py-py0)<=lim)out.push(px0,py0,px,py);
+        px0=px;py0=py;ok=true;
+      }
+    }
+  }else if(k==='implicit'||k==='ineq'){return marchSegs(c.js,P,g.V,W,H,4);}
+  else if(k==='vline'){const x=evalAt(c.js,0,0,0,P);if(isFinite(x))out.push(gX(g,x),-2*H,gX(g,x),3*H);}
+  else if(k==='line'||k==='segment'){
+    const ax=gX(g,evalAt(c.jx1,0,0,0,P)),ay=gY(g,evalAt(c.jy1,0,0,0,P)),bx=gX(g,evalAt(c.jx2,0,0,0,P)),by=gY(g,evalAt(c.jy2,0,0,0,P));
+    if([ax,ay,bx,by].every(isFinite)){
+      if(k==='segment')out.push(ax,ay,bx,by);
+      else{const dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy);if(l>1e-9){const m=(W+H)*4/l;out.push(ax-dx*m,ay-dy*m,ax+dx*m,ay+dy*m);}}
+    }
+  }else if(k==='polygon'){
+    const pts=c.pts.map(p=>[gX(g,evalAt(p[0],0,0,0,P)),gY(g,evalAt(p[1],0,0,0,P))]);
+    if(pts.every(p=>isFinite(p[0])&&isFinite(p[1])))for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];out.push(a[0],a[1],b[0],b[1]);}
+  }
+  return out;
+}
+function nearestOnSegs(s,px,py){
+  let best=null,bd=Infinity;
+  for(let i=0;i<s.length;i+=4){
+    const ax=s[i],ay=s[i+1],dx=s[i+2]-ax,dy=s[i+3]-ay,l2=dx*dx+dy*dy;
+    let t=l2>0?((px-ax)*dx+(py-ay)*dy)/l2:0;t=t<0?0:t>1?1:t;
+    const qx=ax+t*dx,qy=ay+t*dy,d=(px-qx)*(px-qx)+(py-qy)*(py-qy);
+    if(d<bd){bd=d;best={d:Math.sqrt(d),x:qx,y:qy,dx,dy};}
+  }
+  return best;
+}
+function segIntersect(ax,ay,bx,by,cx,cy,dx,dy){
+  const rx=bx-ax,ry=by-ay,sx=dx-cx,sy=dy-cy,den=rx*sy-ry*sx;if(Math.abs(den)<1e-12)return null;
+  const t=((cx-ax)*sy-(cy-ay)*sx)/den,u=((cx-ax)*ry-(cy-ay)*rx)/den;
+  if(t<0||t>1||u<0||u>1)return null;return [ax+t*rx,ay+t*ry];
+}
+function clusterPts(pts,tol,limit){const res=[];for(const p of pts){if(!res.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<tol))res.push(p);if(res.length>=limit)break;}return res;}
+function interSegs(A,B,W,H,limit){
+  const cell=24,gw=Math.ceil(W/cell)+1,gh=Math.ceil(H/cell)+1,grid=new Map(),cl=(v,m)=>v<0?0:v>m?m:v;
+  for(let i=0;i<B.length;i+=4){
+    const x0=Math.min(B[i],B[i+2]),x1=Math.max(B[i],B[i+2]),y0=Math.min(B[i+1],B[i+3]),y1=Math.max(B[i+1],B[i+3]);
+    if(x1<0||x0>W||y1<0||y0>H)continue;
+    for(let cx=cl(Math.floor(x0/cell),gw);cx<=cl(Math.floor(x1/cell),gw);cx++)for(let cy=cl(Math.floor(y0/cell),gh);cy<=cl(Math.floor(y1/cell),gh);cy++){const k=cy*(gw+1)+cx;let a=grid.get(k);if(!a){a=[];grid.set(k,a);}a.push(i);}
+  }
+  const out=[];
+  for(let i=0;i<A.length&&out.length<limit*6;i+=4){
+    const x0=Math.min(A[i],A[i+2]),x1=Math.max(A[i],A[i+2]),y0=Math.min(A[i+1],A[i+3]),y1=Math.max(A[i+1],A[i+3]);
+    if(x1<0||x0>W||y1<0||y0>H)continue;
+    const seen=new Set();
+    for(let cx=cl(Math.floor(x0/cell),gw);cx<=cl(Math.floor(x1/cell),gw);cx++)for(let cy=cl(Math.floor(y0/cell),gh);cy<=cl(Math.floor(y1/cell),gh);cy++){
+      const a=grid.get(cy*(gw+1)+cx);if(!a)continue;
+      for(const j of a){if(seen.has(j))continue;seen.add(j);
+        const p=segIntersect(A[i],A[i+1],A[i+2],A[i+3],B[j],B[j+1],B[j+2],B[j+3]);
+        if(p&&p[0]>=-1&&p[0]<=W+1&&p[1]>=-1&&p[1]<=H+1)out.push(p);}
+    }
+  }
+  return clusterPts(out,3,limit);
+}
+/* nächster Punkt auf der Kurve (Abstand in Pixel-Metrik) – für Spur und Verfeinerung */
+function projectTo(it,x0,y0,g,P,segs,hint){
+  const k=it.kind,c=it.c,sx=g.sx,sy=g.sy;
+  const dd=(x,y)=>{const a=(x-x0)/sx,b=(y-y0)/sy;return a*a+b*b;};
+  if(k==='func'){
+    let lo=x0-12*sx,hi=x0+12*sx;
+    for(let n=0;n<70;n++){const m1=lo+(hi-lo)/3,m2=hi-(hi-lo)/3,d1=dd(m1,evalAt(c.js,m1,0,0,P)),d2=dd(m2,evalAt(c.js,m2,0,0,P)),b1=!isFinite(d1),b2=!isFinite(d2);
+      if(b1&&b2)break;if(b1)lo=m1;else if(b2)hi=m2;else if(d1<d2)hi=m2;else lo=m1;}
+    const x=(lo+hi)/2,y=evalAt(c.js,x,0,0,P);return isFinite(y)?{x,y}:null;
+  }
+  if(k==='implicit'||k==='ineq'){
+    let x=x0,y=y0;
+    if(segs&&segs.length){const n=nearestOnSegs(segs,gX(g,x0),gY(g,y0));if(n){x=g2x(g,n.x);y=g2y(g,n.y);}}
+    for(let n=0;n<40;n++){
+      const F=evalAt(c.js,x,y,0,P);if(!isFinite(F))return null;
+      const hx=sx*.05,hy=sy*.05,gx=(evalAt(c.js,x+hx,y,0,P)-evalAt(c.js,x-hx,y,0,P))/(2*hx),gy=(evalAt(c.js,x,y+hy,0,P)-evalAt(c.js,x,y-hy,0,P))/(2*hy);
+      const n2=gx*gx+gy*gy;if(!(n2>0)||!isFinite(n2))break;
+      const st=F/n2;x-=st*gx;y-=st*gy;
+      if(Math.abs(st)*Math.sqrt(n2)<1e-13*(Math.abs(x)+Math.abs(y)+1e-300)+1e-300)break;
+    }
+    return {x,y};
+  }
+  if(k==='param'||k==='polar'){
+    const a=evalAt(c.lo,0,0,0,P),b=evalAt(c.hi,0,0,0,P);if(!isFinite(a)||!isFinite(b))return null;
+    const M=360,stp=(b-a)/M;let lo,hi,iters=70;
+    if(hint!==undefined&&isFinite(hint)){lo=Math.max(a,hint-2*stp);hi=Math.min(b,hint+2*stp);iters=50;}   // lokale Suche (schnell)
+    else{
+      let bi=-1,bd=Infinity;
+      for(let i=0;i<=M;i++){const p=curveParam(it,P,a+(b-a)*i/M);if(!isFinite(p[0])||!isFinite(p[1]))continue;const d=dd(p[0],p[1]);if(d<bd){bd=d;bi=i;}}
+      if(bi<0)return null;
+      lo=a+(b-a)*Math.max(0,bi-1)/M;hi=a+(b-a)*Math.min(M,bi+1)/M;
+    }
+    for(let n=0;n<iters;n++){const m1=lo+(hi-lo)/3,m2=hi-(hi-lo)/3,p1=curveParam(it,P,m1),p2=curveParam(it,P,m2),e1=dd(p1[0],p1[1]),e2=dd(p2[0],p2[1]);if(!isFinite(e1)||!isFinite(e2))break;if(e1<e2)hi=m2;else lo=m1;}
+    const t=(lo+hi)/2,p=curveParam(it,P,t);return {x:p[0],y:p[1],t};
+  }
+  if(k==='vline'){const x=evalAt(c.js,0,0,0,P);return isFinite(x)?{x,y:y0}:null;}
+  const s=segs&&segs.length?segs:curveSegs(it,P,g),n=nearestOnSegs(s,gX(g,x0),gY(g,y0));
+  return n?{x:g2x(g,n.x),y:g2y(g,n.y),dx:n.dx,dy:n.dy}:null;
+}
+/* Tangentenrichtung in Pixel-Metrik (x/sx, y/sy) */
+function tanDir(it,q,g,P,segs){
+  const k=it.kind,c=it.c,sx=g.sx,sy=g.sy;
+  if(k==='func'){const h=sx*.5,m=(evalAt(c.js,q.x+h,0,0,P)-evalAt(c.js,q.x-h,0,0,P))/(2*h);return isFinite(m)?[1/sx,m/sy]:null;}
+  if(k==='implicit'||k==='ineq'){const hx=sx*.05,hy=sy*.05,fx=(evalAt(c.js,q.x+hx,q.y,0,P)-evalAt(c.js,q.x-hx,q.y,0,P))/(2*hx),fy=(evalAt(c.js,q.x,q.y+hy,0,P)-evalAt(c.js,q.x,q.y-hy,0,P))/(2*hy);return (isFinite(fx)&&isFinite(fy))?[-fy/sx,fx/sy]:null;}
+  if(k==='param'||k==='polar'){const a=evalAt(c.lo,0,0,0,P),b=evalAt(c.hi,0,0,0,P),h=(b-a)*1e-6,p1=curveParam(it,P,q.t+h),p2=curveParam(it,P,q.t-h);return [(p1[0]-p2[0])/sx,(p1[1]-p2[1])/sy];}
+  if(k==='vline')return [0,1/sy];
+  if(q.dx!==undefined)return [q.dx,-q.dy];
+  return null;
+}
+function slopeFromDir(d,g){if(!d)return null;const tx=d[0]*g.sx,ty=d[1]*g.sy;if(Math.abs(tx)<1e-12*Math.abs(ty))return Infinity;return ty/tx;}
+/* Schnittpunkt zweier Kurven: Newton über Tangentenschnitt (quadratisch konvergent) */
+function refineInter(A,B,x,y,g,P,sa,sb){
+  const sx=g.sx,sy=g.sy;let px=x,py=y;
+  if(A.kind==='implicit'||A.kind==='ineq')sa=null;   // Newton startet exakt am Schätzwert (nicht am Pixel-Streckenzug)
+  if(B.kind==='implicit'||B.kind==='ineq')sb=null;
+  let ha,hb;
+  for(let n=0;n<12;n++){
+    const qa=projectTo(A,px,py,g,P,sa,ha),qb=projectTo(B,px,py,g,P,sb,hb);if(!qa||!qb)return null;ha=qa.t;hb=qb.t;
+    const ta=tanDir(A,qa,g,P),tb=tanDir(B,qb,g,P);
+    const ax=qa.x/sx,ay=qa.y/sy,bx=qb.x/sx,by=qb.y/sy;
+    let nx,ny;
+    if(ta&&tb){const den=ta[0]*tb[1]-ta[1]*tb[0],sc=Math.hypot(ta[0],ta[1])*Math.hypot(tb[0],tb[1]);
+      if(Math.abs(den)>1e-9*sc){const s=((bx-ax)*tb[1]-(by-ay)*tb[0])/den;nx=(ax+s*ta[0])*sx;ny=(ay+s*ta[1])*sy;}}
+    if(nx===undefined){nx=(qa.x+qb.x)/2;ny=(qa.y+qb.y)/2;}
+    const moved=Math.hypot((nx-px)/sx,(ny-py)/sy);px=nx;py=ny;if(moved<1e-10)break;
+  }
+  const qa=projectTo(A,px,py,g,P,sa,ha),qb=projectTo(B,px,py,g,P,sb,hb);if(!qa||!qb)return null;
+  if(Math.hypot((qa.x-qb.x)/sx,(qa.y-qb.y)/sy)>.6)return null;
+  return {x:(qa.x+qb.x)/2,y:(qa.y+qb.y)/2};
+}
+function paramExtrema(it,P,g){
+  const c=it.c,a=evalAt(c.lo,0,0,0,P),b=evalAt(c.hi,0,0,0,P),out=[];if(!isFinite(a)||!isFinite(b)||a===b)return out;
+  const N=1600,Y=new Float64Array(N+1);for(let n=0;n<=N;n++)Y[n]=curveParam(it,P,a+(b-a)*n/N)[1];
+  for(let n=1;n<N&&out.length<24;n++){
+    const y0=Y[n-1],y1=Y[n],y2=Y[n+1];if(!isFinite(y0+y1+y2))continue;const d1=y1-y0,d2=y2-y1;
+    if((d1>0&&d2<0)||(d1<0&&d2>0)){const mx=d1>0;let lo=a+(b-a)*(n-1)/N,hi=a+(b-a)*(n+1)/N;
+      for(let k=0;k<70;k++){const m1=lo+(hi-lo)/3,m2=hi-(hi-lo)/3,f1=curveParam(it,P,m1)[1],f2=curveParam(it,P,m2)[1];if(!isFinite(f1)||!isFinite(f2))break;if((f1<f2)===mx)lo=m1;else hi=m2;}
+      const p=curveParam(it,P,(lo+hi)/2);if(isFinite(p[0])&&isFinite(p[1]))out.push({x:p[0],y:p[1],t:mx?'H':'T'});}
+  }
+  return out;
+}
+function implicitExtrema(it,P,g,segs){
+  const out=[],f=(x,y)=>evalAt(it.c.js,x,y,0,P),hx=g.sx*.05,hy=g.sy*.05;
+  const Fx=(x,y)=>(f(x+hx,y)-f(x-hx,y))/(2*hx),Fy=(x,y)=>(f(x,y+hy)-f(x,y-hy))/(2*hy);
+  const cand=[];
+  for(let i=0;i<segs.length&&cand.length<200;i+=4){
+    const ax=g2x(g,segs[i]),ay=g2y(g,segs[i+1]),bx=g2x(g,segs[i+2]),by=g2y(g,segs[i+3]);
+    const a1=Fx(ax,ay),b1=Fx(bx,by);if(isFinite(a1)&&isFinite(b1)&&a1*b1<=0&&!(a1===0&&b1===0))cand.push([(ax+bx)/2,(ay+by)/2,'y']);
+    const a2=Fy(ax,ay),b2=Fy(bx,by);if(isFinite(a2)&&isFinite(b2)&&a2*b2<=0&&!(a2===0&&b2===0))cand.push([(ax+bx)/2,(ay+by)/2,'x']);
+  }
+  for(const [cx,cy,kind] of cand){
+    const G=kind==='y'?Fx:Fy;let x=cx,y=cy,ok=false;
+    for(let n=0;n<25;n++){
+      const F0=f(x,y),G0=G(x,y);if(!isFinite(F0)||!isFinite(G0))break;
+      const a=Fx(x,y),b=Fy(x,y),c1=(G(x+hx,y)-G(x-hx,y))/(2*hx),d1=(G(x,y+hy)-G(x,y-hy))/(2*hy);
+      const det=a*d1-b*c1;if(!isFinite(det)||Math.abs(det)<1e-300)break;
+      const dx=(F0*d1-b*G0)/det,dy=(a*G0-c1*F0)/det;x-=dx;y-=dy;
+      if(Math.abs(dx)/g.sx+Math.abs(dy)/g.sy<1e-9){ok=true;break;}
+    }
+    if(!ok||Math.abs(f(x,y))>1e-6*(1+Math.abs(x)+Math.abs(y)))continue;
+    let t='E';
+    if(kind==='y'){const fxx=(Fx(x+hx,y)-Fx(x-hx,y))/(2*hx),fy=Fy(x,y);if(isFinite(fxx)&&isFinite(fy)&&fy!==0)t=(-fxx/fy<0)?'H':'T';}
+    out.push({x,y,t});
+  }
+  return out;
+}
+/* ALLE Spezialpunkte: Nullstellen, y-Achsenabschnitt, Schnittpunkte, Extrema – für jede Kurvenart.
+   Aufgeteilt in kleine Aufgaben, damit die Oberfläche beim Rechnen flüssig bleibt. */
+function specialTasks(items,P,g){
+  const funcs=items.filter(i=>i.kind==='func'),curves=items.filter(i=>CURVE_KINDS.has(i.kind)),cache=new Map(),tasks=[],W=g.W,H=g.H;
+  const S=it=>{let s=cache.get(it);if(!s){s=curveSegs(it,P,g);cache.set(it,s);}return s;};
+  const xAxis={kind:'line',c:{jx1:()=>0,jy1:()=>0,jx2:()=>1,jy2:()=>0}},yAxis={kind:'vline',c:{js:()=>0}};
+  if(funcs.length)tasks.push(()=>specialPoints(funcs.map(i=>({f:i.c.js,c:i.col})),P,g.V.x0,g.V.x1));
+  const cross=(A,B,type,col)=>()=>{
+    const sa=S(A),sb=S(B),res=[];
+    interSegs(sa,sb,W,H,24).forEach(p=>{const x=g2x(g,p[0]),y=g2y(g,p[1]),r=refineInter(A,B,x,y,g,P,sa,sb);res.push({x:r?r.x:x,y:r?r.y:y,t:type,c:col});});
+    return res;
+  };
+  curves.forEach((A,i)=>{
+    if(A.kind!=='func'){tasks.push(cross(A,xAxis,'N',A.col));tasks.push(cross(A,yAxis,'Y',A.col));}
+    for(let j=i+1;j<curves.length;j++){const B=curves[j];if(A.kind==='func'&&B.kind==='func')continue;tasks.push(cross(A,B,'S','#8E4EC6'));}
+    if(A.kind==='param'||A.kind==='polar')tasks.push(()=>paramExtrema(A,P,g).map(e=>({x:e.x,y:e.y,t:e.t,c:A.col})));
+    else if(A.kind==='implicit'||A.kind==='ineq')tasks.push(()=>implicitExtrema(A,P,g,S(A)).map(e=>({x:e.x,y:e.y,t:e.t,c:A.col})));
+  });
+  return tasks;
+}
+function mergeSpecials(out,pts,g){
+  pts.forEach(p=>{if(!isFinite(p.x)||!isFinite(p.y))return;const px=gX(g,p.x),py=gY(g,p.y);
+    if(px<-4||px>g.W+4||py<-4||py>g.H+4)return;
+    if(out.some(o=>o.t===p.t&&Math.hypot(gX(g,o.x)-px,gY(g,o.y)-py)<.8))return;out.push(p);});
+}
+function computeSpecials(items,P,g){const out=[];specialTasks(items,P,g).forEach(t=>mergeSpecials(out,t(),g));return out;}
+/* Spur: welches Objekt liegt dem Finger am nächsten, und der Punkt darauf (inkl. Steigung) */
+function traceOn(it,P,g,px,py,segs){
+  const k=it.kind;
+  if(k==='func'){const x=g2x(g,px),y=evalAt(it.c.js,x,0,0,P);if(!isFinite(y))return null;const h=g.sx*.5,m=(evalAt(it.c.js,x+h,0,0,P)-evalAt(it.c.js,x-h,0,0,P))/(2*h);return {x,y,m:isFinite(m)?m:null};}
+  if(k==='point'){const x=evalAt(it.c.jx,0,0,0,P),y=evalAt(it.c.jy,0,0,0,P);return (isFinite(x)&&isFinite(y))?{x,y,m:null}:null;}
+  const q=projectTo(it,g2x(g,px),g2y(g,py),g,P,segs);if(!q)return null;
+  return {x:q.x,y:q.y,m:slopeFromDir(tanDir(it,q,g,P,segs),g)};
+}
+function pickTrace(items,P,g,px,py,segsOf){
+  let best=-1,bd=Infinity;
+  items.forEach((it,i)=>{
+    let d=Infinity;
+    if(it.kind==='point'){const x=evalAt(it.c.jx,0,0,0,P),y=evalAt(it.c.jy,0,0,0,P);if(isFinite(x)&&isFinite(y))d=Math.hypot(gX(g,x)-px,gY(g,y)-py);}
+    else if(CURVE_KINDS.has(it.kind)){const n=nearestOnSegs(segsOf(it),px,py);if(n)d=n.d;}
+    if(d<bd){bd=d;best=i;}
+  });
+  return best;
+}
+/* ===== 3D ===== */
+function makePalette(c1,c2,n){const a=[];for(let i=0;i<n;i++){const t=i/(n-1);a.push('rgb('+Math.round(c1[0]+(c2[0]-c1[0])*t)+','+Math.round(c1[1]+(c2[1]-c1[1])*t)+','+Math.round(c1[2]+(c2[2]-c1[2])*t)+')');}return a;}
+function sampleSurface(f,P,tx,ty,R,N){
+  const n1=N+1,zv=new Float32Array(n1*n1);let zmin=Infinity,zmax=-Infinity;
+  for(let i=0;i<=N;i++){const x=tx-R+2*R*i/N;for(let j=0;j<=N;j++){const z=evalAt(f,x,ty-R+2*R*j/N,0,P);zv[i*n1+j]=z;if(isFinite(z)){if(z<zmin)zmin=z;if(z>zmax)zmax=z;}}}
+  return {zv,zmin,zmax,N};
+}
+function climb3(f,P,x,y,step,sign){
+  let z=evalAt(f,x,y,0,P)*sign;
+  for(let n=0;n<80;n++){let moved=false;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const zz=evalAt(f,x+dx*step,y+dy*step,0,P)*sign;if(isFinite(zz)&&zz>z){z=zz;x+=dx*step;y+=dy*step;moved=true;break;}}
+    if(!moved)step/=2;if(step<1e-12*(Math.abs(x)+Math.abs(y)+1))break;}
+  return {x,y,z:z*sign};
+}
+function surfaceSpecials(f,P,tx,ty,R,s){
+  const N=s.N,n1=N+1,out=[];let imx=-1,imn=-1,mx=-Infinity,mn=Infinity;
+  for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const z=s.zv[i*n1+j];if(!isFinite(z))continue;if(z>mx){mx=z;imx=i*n1+j;}if(z<mn){mn=z;imn=i*n1+j;}}
+  const at=(idx)=>[tx-R+2*R*Math.floor(idx/n1)/N,ty-R+2*R*(idx%n1)/N];
+  if(imx>=0){const [x,y]=at(imx);const r=climb3(f,P,x,y,2*R/N,1);out.push({x:r.x,y:r.y,z:r.z,t:'H'});}
+  if(imn>=0&&imn!==imx){const [x,y]=at(imn);const r=climb3(f,P,x,y,2*R/N,-1);out.push({x:r.x,y:r.y,z:r.z,t:'T'});}
+  const z0=evalAt(f,0,0,0,P);if(isFinite(z0)&&Math.abs(0-tx)<=R&&Math.abs(0-ty)<=R)out.push({x:0,y:0,z:z0,t:'Y'});
+  return out;
+}
+/*GEO-END*/
+
+
+
+
+
 /*TEX-BEGIN*/
 const TEX_GREEK={alpha:'α',beta:'β',gamma:'γ',delta:'δ',epsilon:'ε',varepsilon:'ε',zeta:'ζ',eta:'η',theta:'θ',vartheta:'ϑ',iota:'ι',kappa:'κ',lambda:'λ',mu:'μ',nu:'ν',xi:'ξ',pi:'π',rho:'ρ',sigma:'σ',tau:'τ',upsilon:'υ',phi:'φ',varphi:'φ',chi:'χ',psi:'ψ',omega:'ω',Gamma:'Γ',Delta:'Δ',Theta:'Θ',Lambda:'Λ',Xi:'Ξ',Pi:'Π',Sigma:'Σ',Phi:'Φ',Psi:'Ψ',Omega:'Ω'};
 const TEX_BINOP={cdot:'·',times:'×',pm:'±',mp:'∓',div:'÷',wedge:'∧',vee:'∨',land:'∧',lor:'∨',cup:'∪',cap:'∩',circ:'∘',star:'⋆',bullet:'•'};
@@ -1320,11 +1587,11 @@ function fitTex(box,px,min,withHeight){
 const GST = {grid:0, eq:false, sp:false, tr:false, d3:false};
 let items = [], sl = {}, P = {}, V = {x0:-10,x1:10,y0:-6,y1:6}, W = 300, H = 300;
 let selMark = null, specials = [], lastIn = null, parsedOnce = false, animOn = false, drawQ = false;
-const view3 = {yaw:-0.7, pitch:0.55, zoom:1, R:5}, slUI = {}, COL = {p:[]};
+const view3 = {yaw:-0.7, pitch:0.55, tx:0, ty:0, R:5}, slUI = {}, COL = {p:[]};
 const cv = $('#cv'), ctx = cv.getContext('2d'), tip = $('#gtip'), offc = document.createElement('canvas');
 const GRIDS = ['Gitter','Fein','Polar','Aus'];
-const TYPEC = {N:'#2E9E5B', H:'#E5484D', T:'#3E63DD', Y:'#F5A623', S:'#8E4EC6'};
-const TYPEN = {N:'Nullstelle', H:'Hochpunkt', T:'Tiefpunkt', Y:'y-Achsenabschnitt', S:'Schnittpunkt'};
+const TYPEC = {N:'#2E9E5B', H:'#E5484D', T:'#3E63DD', Y:'#F5A623', S:'#8E4EC6', E:'#E67E22'};
+const TYPEN = {N:'Nullstelle', H:'Hochpunkt', T:'Tiefpunkt', Y:'y-Achsenabschnitt', S:'Schnittpunkt', E:'Randpunkt'};
 function refreshColors(){
   const g = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   ['line','line2','dim','text','pat','inbg','bg','kacc','kacc2','g1','g2'].forEach(k => COL[k] = g('--' + k));
@@ -1464,6 +1731,30 @@ function animTick(){
 function startAnim(){ if (!animOn){ animOn = true; requestAnimationFrame(animTick); } }
 
 /* Zeichnen – 2D */
+
+/* Spezialpunkte für ALLE Kurvenarten – wird im Ruhezustand neu berechnet, während des Verschiebens bleiben die alten Punkte stehen */
+let specSig = '', specPend = '', specRun = 0;
+function curveItems(){ const a = []; items.forEach((it, i) => { if (it.vis && it.c && it.res && CURVE_KINDS.has(it.res.kind)) a.push({kind:it.res.kind, c:it.c, col:colorOf(i)}); }); return a; }
+function scheduleSpecials(){
+  if (ptr.size > 0 || animOn) return;
+  const sig = JSON.stringify([V.x0, V.x1, V.y0, V.y1, W, H, P, items.map(i => [i.text, i.vis])]);
+  if (sig === specSig || sig === specPend) return;
+  specPend = sig; const my = ++specRun;
+  setTimeout(() => {
+    if (my !== specRun) return;
+    const g = mkG(V, W, H), tasks = specialTasks(curveItems(), P, g), out = []; let k = 0;
+    if (!tasks.length){ specials = []; specSig = sig; requestDraw(); return; }
+    const step = () => {
+      if (my !== specRun) return;
+      if (ptr.size > 0 || animOn){ specPend = ''; return; }
+      const t0 = Date.now();
+      do { mergeSpecials(out, tasks[k++](), g); } while (k < tasks.length && Date.now() - t0 < 10);
+      specials = out.slice(); requestDraw();
+      if (k < tasks.length) setTimeout(step, 0); else specSig = sig;
+    };
+    step();
+  }, 140);
+}
 function drawSegs(s){ ctx.beginPath(); for (let k = 0; k < s.length; k += 4){ ctx.moveTo(s[k], s[k+1]); ctx.lineTo(s[k+2], s[k+3]); } ctx.stroke(); }
 function drawGrid(){
   const mode = GST.grid, xs = niceStep(V.x1 - V.x0, 6), ys = niceStep(V.y1 - V.y0, 6);
@@ -1569,44 +1860,88 @@ function draw(){
       if (k === 'segment'){ dot(a[0], a[1], col, 4); dot(b[0], b[1], col, 4); } } });
   items.forEach((it, i) => { if (!it.vis || !it.c || it.res.kind !== 'point') return; const p = pxy(it.c.jx, it.c.jy); if (!isFinite(p[0]) || !isFinite(p[1])) return;
     dot(p[0], p[1], colorOf(i), 6); if (it.res.label){ ctx.fillStyle = COL.text; ctx.font = 'bold 13px system-ui'; ctx.fillText(it.res.label, p[0] + 9, p[1] - 9); } });
-  specials = [];
-  if (GST.sp){ const fl = []; items.forEach((it, i) => { if (it.vis && it.c && it.res.kind === 'func') fl.push({f:it.c.js, c:colorOf(i)}); });
-    if (fl.length) specials = specialPoints(fl, P, V.x0, V.x1);
-    specials.forEach(p => dot(X(p.x), Y(p.y), TYPEC[p.t] || '#888', 5)); }
+  if (GST.sp){ specials.forEach(p => dot(X(p.x), Y(p.y), TYPEC[p.t] || '#888', 5)); scheduleSpecials(); }
   if (selMark){ const px = X(selMark.x), py = Y(selMark.y); ctx.strokeStyle = COL.line; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, H); ctx.moveTo(0, py); ctx.lineTo(W, py); ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.arc(px, py, 8, 0, 2*Math.PI); ctx.lineWidth = 2.5; ctx.strokeStyle = COL.text; ctx.stroke(); dot(px, py, COL.line, 4); }
 }
 
-/* Zeichnen – 3D */
+/* Zeichnen – 3D (unbegrenztes Koordinatensystem: Verschieben + Zoomen wie in 2D; Cache + adaptive Auflösung für flüssiges Arbeiten am Handy) */
+let s3 = {key:'', list:[]}, spec3 = [], spec3Key = '', spec3T = null, sel3 = null, last3 = null, pal3 = [], pal3Key = '', bufs = {px:new Float32Array(0), py:new Float32Array(0)};
+const surfList = () => { const a = []; items.forEach((it, i) => { if (it.vis && it.c && it.res && it.res.kind === 'surface') a.push({f:it.c.js, key:it.res.js, i}); }); return a; };
+function scheduleSpec3(key, surf){
+  if (ptr.size > 0 || animOn || key === spec3Key) return;
+  clearTimeout(spec3T);
+  spec3T = setTimeout(() => { spec3Key = key; spec3 = []; surf.forEach((s, k) => { const sm = s3.list[k]; if (sm) surfaceSpecials(s.f, P, view3.tx, view3.ty, view3.R, sm).forEach(p => spec3.push(p)); }); requestDraw(); }, 160);
+}
 function draw3D(){
-  const surf = []; items.forEach((it, i) => { if (it.vis && it.c && it.res.kind === 'surface') surf.push({f:it.c.js, i}); });
-  const R = view3.R, s = Math.min(W, H) / (2.5 * R) * view3.zoom, cx = W / 2, cy = H / 2 + 8;
+  const surf = surfList(), busy = ptr.size > 0 || animOn;
+  const Nhi = Math.max(30, Math.min(72, Math.round(Math.min(W, H) / 6))), N = busy ? Math.max(16, Math.round(Nhi / 2)) : Nhi, n1 = N + 1;
+  const R = view3.R, tx = view3.tx, ty = view3.ty;
+  const key = JSON.stringify([surf.map(s => s.key), P, tx, ty, R, N]);
+  if (s3.key !== key){ s3.list = surf.map(s => sampleSurface(s.f, P, tx, ty, R, N)); s3.key = key; }
+  let zmin = Infinity, zmax = -Infinity; const vals = [];
+  s3.list.forEach(s => { if (s.zmin < zmin) zmin = s.zmin; if (s.zmax > zmax) zmax = s.zmax;
+    const st = Math.max(1, Math.floor(s.zv.length / 700)); for (let k = 0; k < s.zv.length; k += st){ const z = s.zv[k]; if (isFinite(z)) vals.push(z); } });
+  let zlo, zhi;
+  if (!isFinite(zmin)){ zlo = -R; zhi = R; }
+  else { zlo = zmin; zhi = zmax;
+    if (vals.length > 20){ vals.sort((a, b) => a - b); const p2 = vals[Math.floor(vals.length * .02)], p98 = vals[Math.floor(vals.length * .98)], sp98 = p98 - p2;
+      if (zmax - zmin > 20 * Math.max(sp98, 1e-300)){ zlo = p2 - sp98; zhi = p98 + sp98; } }
+    if (zhi - zlo < 1e-300){ zlo -= 1; zhi += 1; } }
+  const zabs = Math.max(Math.abs(zlo), Math.abs(zhi)), fz = zabs > 1.6 * R ? 1.6 * R / zabs : 1, zc = (zlo + zhi) / 2 * fz;
+  const sc = Math.min(W, H) / (2.6 * R), cx = W / 2, cy = H / 2 + 8;
   const cyw = Math.cos(view3.yaw), syw = Math.sin(view3.yaw), cp = Math.cos(view3.pitch), spp = Math.sin(view3.pitch);
-  const pr = (x, y, z) => { const X1 = x * cyw - y * syw, Y1 = x * syw + y * cyw, Y2 = Y1 * cp - z * spp, Z2 = Y1 * spp + z * cp; return [cx + X1 * s, cy - Z2 * s, Y2]; };
-  ctx.lineWidth = 1; ctx.strokeStyle = COL.line2; ctx.globalAlpha = .5;
-  for (let k = -5; k <= 5; k++){ const v = k * R / 5; let a = pr(v, -R, 0), b = pr(v, R, 0); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-    a = pr(-R, v, 0); b = pr(R, v, 0); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
-  ctx.globalAlpha = 1;
-  const c1 = hexRGB(COL.g1), c2 = hexRGB(COL.g2), N = 38;
-  surf.forEach(sf => {
-    const zv = [], quads = []; let zmax = 1e-9;
-    for (let i = 0; i <= N; i++){ zv.push([]); for (let j = 0; j <= N; j++){ const z = evalAt(sf.f, -R + 2*R*i/N, -R + 2*R*j/N, 0, P); zv[i].push(z); if (isFinite(z)) zmax = Math.max(zmax, Math.abs(z)); } }
-    const zs = zmax > 1.8 * R ? 1.8 * R / zmax : 1; let zmin = Infinity, zhi = -Infinity;
-    zv.forEach(r => r.forEach(z => { if (isFinite(z)){ zmin = Math.min(zmin, z * zs); zhi = Math.max(zhi, z * zs); } }));
-    const span = Math.max(1e-9, zhi - zmin);
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){
-      const zz = [zv[i][j], zv[i+1][j], zv[i+1][j+1], zv[i][j+1]]; if (zz.some(z => !isFinite(z))) continue;
-      const xs = [-R + 2*R*i/N, -R + 2*R*(i+1)/N], ys = [-R + 2*R*j/N, -R + 2*R*(j+1)/N];
-      const q = [pr(xs[0], ys[0], zz[0]*zs), pr(xs[1], ys[0], zz[1]*zs), pr(xs[1], ys[1], zz[2]*zs), pr(xs[0], ys[1], zz[3]*zs)];
-      quads.push({q, d:(q[0][2] + q[1][2] + q[2][2] + q[3][2]) / 4, t:((zz[0] + zz[1] + zz[2] + zz[3]) / 4 * zs - zmin) / span}); }
-    quads.sort((a, b) => b.d - a.d);
-    quads.forEach(o => { const t = Math.max(0, Math.min(1, o.t)); ctx.beginPath(); ctx.moveTo(o.q[0][0], o.q[0][1]); for (let k = 1; k < 4; k++) ctx.lineTo(o.q[k][0], o.q[k][1]); ctx.closePath();
-      ctx.fillStyle = 'rgb(' + Math.round(c1[0] + (c2[0] - c1[0]) * t) + ',' + Math.round(c1[1] + (c2[1] - c1[1]) * t) + ',' + Math.round(c1[2] + (c2[2] - c1[2]) * t) + ')'; ctx.fill();
-      ctx.strokeStyle = COL.bg; ctx.globalAlpha = .35; ctx.lineWidth = .6; ctx.stroke(); ctx.globalAlpha = 1; });
+  const tmp = [0, 0];
+  const proj = (x, y, z) => { const dx = x - tx, dy = y - ty, dz = Math.max(zlo, Math.min(zhi, z)) * fz - zc; tmp[0] = cx + (dx * cyw - dy * syw) * sc; tmp[1] = cy - ((dx * syw + dy * cyw) * spp + dz * cp) * sc; return tmp; };
+  const stp = niceStep(2 * R, 8), tol = stp * 1e-9;
+  /* Bodenraster (z = 0) */
+  ctx.lineWidth = 1; ctx.strokeStyle = COL.line2; ctx.globalAlpha = .5; ctx.beginPath();
+  for (let v = Math.ceil((tx - R) / stp) * stp; v <= tx + R + tol; v += stp){ let a = proj(v, ty - R, 0); ctx.moveTo(a[0], a[1]); a = proj(v, ty + R, 0); ctx.lineTo(a[0], a[1]); }
+  for (let v = Math.ceil((ty - R) / stp) * stp; v <= ty + R + tol; v += stp){ let a = proj(tx - R, v, 0); ctx.moveTo(a[0], a[1]); a = proj(tx + R, v, 0); ctx.lineTo(a[0], a[1]); }
+  ctx.stroke(); ctx.globalAlpha = 1;
+  /* Achsen */
+  const zA = Math.min(zlo, 0), zB = Math.max(zhi, 0), zpad = (zB - zA) * .1;
+  ctx.lineWidth = 2; ctx.strokeStyle = COL.line; ctx.beginPath();
+  let a = proj(tx - R, 0, 0); ctx.moveTo(a[0], a[1]); a = proj(tx + R, 0, 0); ctx.lineTo(a[0], a[1]);
+  a = proj(0, ty - R, 0); ctx.moveTo(a[0], a[1]); a = proj(0, ty + R, 0); ctx.lineTo(a[0], a[1]);
+  a = proj(0, 0, zA - zpad); ctx.moveTo(a[0], a[1]); a = proj(0, 0, zB + zpad); ctx.lineTo(a[0], a[1]); ctx.stroke();
+  /* Flächen: von hinten nach vorn (ohne Sortieren) */
+  if (bufs.px.length < n1 * n1){ bufs.px = new Float32Array(n1 * n1); bufs.py = new Float32Array(n1 * n1); }
+  const PXa = bufs.px, PYa = bufs.py, span = Math.max(1e-300, zhi - zlo);
+  if (pal3Key !== COL.g1 + COL.g2){ pal3 = makePalette(hexRGB(COL.g1), hexRGB(COL.g2), 48); pal3Key = COL.g1 + COL.g2; }
+  const bg = hexRGB(COL.bg), lineCol = 'rgba(' + bg[0] + ',' + bg[1] + ',' + bg[2] + ',.4)';
+  const outerX = Math.abs(syw) >= Math.abs(cyw), iS = syw > 0 ? N - 1 : 0, iD = syw > 0 ? -1 : 1, jS = cyw > 0 ? N - 1 : 0, jD = cyw > 0 ? -1 : 1;
+  let lastZ = null;
+  s3.list.forEach(s => {
+    const zv = s.zv; lastZ = zv;
+    for (let i = 0; i <= N; i++){ const dx = (tx - R + 2 * R * i / N) - tx;
+      for (let j = 0; j <= N; j++){ const z = zv[i * n1 + j]; if (!isFinite(z)) continue; const dy = (ty - R + 2 * R * j / N) - ty, dz = Math.max(zlo, Math.min(zhi, z)) * fz - zc;
+        PXa[i * n1 + j] = cx + (dx * cyw - dy * syw) * sc; PYa[i * n1 + j] = cy - ((dx * syw + dy * cyw) * spp + dz * cp) * sc; } }
+    ctx.lineWidth = .6; ctx.strokeStyle = lineCol;
+    const cell = (i, j) => {
+      const A = i * n1 + j, B = (i + 1) * n1 + j, C = (i + 1) * n1 + j + 1, D = i * n1 + j + 1, za = zv[A], zb = zv[B], zcc = zv[C], zd = zv[D];
+      if (!(isFinite(za) && isFinite(zb) && isFinite(zcc) && isFinite(zd))) return;
+      let ci = Math.floor(((za + zb + zcc + zd) / 4 - zlo) / span * 47.999); ci = ci < 0 ? 0 : ci > 47 ? 47 : ci;
+      ctx.beginPath(); ctx.moveTo(PXa[A], PYa[A]); ctx.lineTo(PXa[B], PYa[B]); ctx.lineTo(PXa[C], PYa[C]); ctx.lineTo(PXa[D], PYa[D]); ctx.closePath();
+      ctx.fillStyle = pal3[ci]; ctx.fill(); if (!busy) ctx.stroke();
+    };
+    if (outerX){ for (let p = 0, i = iS; p < N; p++, i += iD) for (let q = 0, j = jS; q < N; q++, j += jD) cell(i, j); }
+    else { for (let q = 0, j = jS; q < N; q++, j += jD) for (let p = 0, i = iS; p < N; p++, i += iD) cell(i, j); }
   });
-  ctx.lineWidth = 2; ctx.strokeStyle = COL.line; ctx.fillStyle = COL.line; ctx.font = 'bold 13px system-ui';
-  [[[-R,0,0],[R,0,0],'x'],[[0,-R,0],[0,R,0],'y'],[[0,0,-R],[0,0,R],'z']].forEach(([a, b, n]) => { const p = pr(...a), q = pr(...b); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); ctx.fillText(n, q[0] + 5, q[1] - 5); });
+  last3 = lastZ ? {N, n1, px:PXa, py:PYa, zv:lastZ, tx, ty, R} : null;
+  /* Beschriftung der Achsen */
+  ctx.font = '10px system-ui'; ctx.fillStyle = COL.dim;
+  const lab = (t, x, y, z, dx, dy) => { const q = proj(x, y, z); if (q[0] > -20 && q[0] < W + 20 && q[1] > -10 && q[1] < H + 10) ctx.fillText(t, q[0] + dx, q[1] + dy); };
+  const sx = niceStep(2 * R, 6), sz = niceStep(zB - zA, 5);
+  for (let v = Math.ceil((tx - R) / sx) * sx; v <= tx + R + sx * 1e-9; v += sx) if (Math.abs(v) > sx / 2) lab(fmt2(v), v, 0, 0, 3, 12);
+  for (let v = Math.ceil((ty - R) / sx) * sx; v <= ty + R + sx * 1e-9; v += sx) if (Math.abs(v) > sx / 2) lab(fmt2(v), 0, v, 0, 3, 12);
+  for (let v = Math.ceil(zA / sz) * sz; v <= zB + sz * 1e-9; v += sz) if (Math.abs(v) > sz / 2) lab(fmt2(v), 0, 0, v, 5, 3);
+  ctx.fillStyle = COL.line; ctx.font = 'italic bold 13px system-ui';
+  lab('x', tx + R, 0, 0, 6, 4); lab('y', 0, ty + R, 0, 6, 4); lab('z', 0, 0, zB + zpad, 6, -2);
+  /* Besondere Punkte (Hoch-/Tiefpunkt, Wert bei 0) und Auswahl */
+  if (GST.sp){ spec3.forEach(p => { const q = proj(p.x, p.y, p.z); dot(q[0], q[1], TYPEC[p.t] || '#888', 5); }); scheduleSpec3(key, surf); }
+  if (sel3){ const q = proj(sel3.x, sel3.y, sel3.z); ctx.beginPath(); ctx.arc(q[0], q[1], 8, 0, 2 * Math.PI); ctx.lineWidth = 2.5; ctx.strokeStyle = COL.text; ctx.stroke(); dot(q[0], q[1], COL.line, 4); }
   if (!surf.length){ ctx.fillStyle = COL.dim; ctx.font = '13px system-ui'; ctx.textAlign = 'center'; ctx.fillText('Objekt eingeben:  z=sin(x)*cos(y)', W / 2, 24); ctx.textAlign = 'start'; }
 }
 
@@ -1614,7 +1949,7 @@ function draw3D(){
 const ptr = new Map(); let moved = false, downT = 0, downPos = null, lastTap = {t:0, x:0, y:0};
 function showTip(px, py, text){ tip.textContent = text; tip.style.opacity = 1;
   const w = tip.offsetWidth || 120; tip.style.left = Math.max(4, Math.min(cv.offsetLeft + W - w - 4, cv.offsetLeft + px + 12)) + 'px'; tip.style.top = Math.max(4, cv.offsetTop + py - 40) + 'px'; }
-function hideTip(){ tip.style.opacity = 0; selMark = null; }
+function hideTip(){ tip.style.opacity = 0; selMark = null; sel3 = null; }
 function coordText(x, y){ return '(' + fmt2(x) + ' | ' + fmt2(y) + ')'; }
 function zoomXY(px, py, fx, fy){
   const cx = V.x0 + px / W * (V.x1 - V.x0), cy = V.y1 - py / H * (V.y1 - V.y0);
@@ -1622,29 +1957,54 @@ function zoomXY(px, py, fx, fy){
   if (!(nx1 - nx0 > 1e-9 && nx1 - nx0 < 1e9 && ny1 - ny0 > 1e-9 && ny1 - ny0 < 1e9)) return;
   V = {x0:nx0, x1:nx1, y0:ny0, y1:ny1}; if (GST.eq) equalize(); requestDraw(); gsaveSoon();
 }
-function firstFunc(){ for (let i = 0; i < items.length; i++){ const it = items[i]; if (it.vis && it.c && it.res.kind === 'func') return it; } return null; }
-function traceTo(px){
-  const it = firstFunc(); if (!it) return;
-  const sxp = (V.x1 - V.x0) / W, x = V.x0 + px * sxp, y = evalAt(it.c.js, x, 0, 0, P); if (!isFinite(y)) return;
-  const h = sxp * .5, m = (evalAt(it.c.js, x + h, 0, 0, P) - evalAt(it.c.js, x - h, 0, 0, P)) / (2 * h);
-  selMark = {x, y}; showTip(px, Y(y), coordText(x, y) + (isFinite(m) ? '   f′ ≈ ' + fmt2(m) : '')); requestDraw();
+/* 3D: Zoom = sichtbarer Bereich R, Verschieben = Zielpunkt in der Grundebene (unbegrenzt) */
+const scale3 = () => Math.min(W, H) / (2.6 * view3.R);
+function zoom3(f){ view3.R = Math.max(1e-9, Math.min(1e12, view3.R * f)); requestDraw(); }
+function pan3(dx, dy){
+  const sc = scale3(), se = Math.max(Math.abs(Math.sin(view3.pitch)), .25), c = Math.cos(view3.yaw), s = Math.sin(view3.yaw), a = -dx / sc, b = dy / (sc * se);
+  view3.tx += a * c + b * s; view3.ty += -a * s + b * c; requestDraw();
+}
+function pick3(px, py, maxd){
+  const L = last3; if (!L) return null; let best = null, bd = maxd * maxd; const N = L.N, n1 = L.n1;
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++){ const z = L.zv[i * n1 + j]; if (!isFinite(z)) continue;
+    const dx = L.px[i * n1 + j] - px, dy = L.py[i * n1 + j] - py, d = dx * dx + dy * dy; if (d < bd){ bd = d; best = {x:L.tx - L.R + 2 * L.R * i / N, y:L.ty - L.R + 2 * L.R * j / N, z, sx:L.px[i * n1 + j], sy:L.py[i * n1 + j]}; } }
+  return best;
+}
+function show3(px, py, maxd){ const r = pick3(px, py, maxd); if (!r){ hideTip(); requestDraw(); return; } sel3 = r; showTip(r.sx, r.sy, '(' + fmt2(r.x) + ' | ' + fmt2(r.y) + ' | ' + fmt2(r.z) + ')'); requestDraw(); }
+/* Spur: funktioniert für JEDE Kurvenart – das dem Finger nächste Objekt wird festgehalten */
+const TR = {items:[], idx:-1, segs:new Map(), g:null};
+function traceItems(){ const a = []; items.forEach((it, i) => { if (!it.vis || !it.c || !it.res) return; const k = it.res.kind; if (CURVE_KINDS.has(k) || k === 'point') a.push({kind:k, c:it.c, col:colorOf(i)}); }); return a; }
+function trSegs(it){ let s = TR.segs.get(it); if (!s){ s = curveSegs(it, P, TR.g); TR.segs.set(it, s); } return s; }
+function traceBegin(px, py){ TR.items = traceItems(); TR.g = mkG(V, W, H); TR.segs = new Map(); TR.idx = TR.items.length ? pickTrace(TR.items, P, TR.g, px, py, trSegs) : -1; }
+function traceMove(px, py){
+  if (TR.idx < 0) return; const it = TR.items[TR.idx], r = traceOn(it, P, TR.g, px, py, it.kind === 'point' ? null : trSegs(it)); if (!r) return;
+  selMark = {x:r.x, y:r.y};
+  const sl = (r.m === null || r.m === undefined) ? '' : '   ' + (it.kind === 'func' ? 'f′' : 'm') + ' ≈ ' + (Math.abs(r.m) === Infinity ? '∞' : fmt2(r.m));
+  showTip(X(r.x), Y(r.y), coordText(r.x, r.y) + sl); requestDraw();
 }
 function tap(px, py){
   const now = Date.now();
   if (now - lastTap.t < 320 && Math.hypot(px - lastTap.x, py - lastTap.y) < 30){ lastTap.t = 0; GST.d3 ? resetView3() : autoFit(); return; }
   lastTap = {t:now, x:px, y:py};
-  if (GST.d3 || GST.tr) return;
+  if (GST.tr) return;
+  if (GST.d3){ show3(px, py, 44); return; }
   let best = null, bd = 26;
   specials.forEach(p => { const d = Math.hypot(X(p.x) - px, Y(p.y) - py); if (d < bd){ bd = d; best = {x:p.x, y:p.y, t:(TYPEN[p.t] || '') + ' ' + coordText(p.x, p.y)}; } });
   items.forEach(it => { if (it.vis && it.c && it.res.kind === 'point'){ const x = evalAt(it.c.jx,0,0,0,P), y = evalAt(it.c.jy,0,0,0,P), d = Math.hypot(X(x) - px, Y(y) - py); if (d < bd){ bd = d; best = {x, y, t:(it.res.label ? it.res.label + ' ' : '') + coordText(x, y)}; } } });
-  if (!best){ const sxp = (V.x1 - V.x0) / W, x = V.x0 + px * sxp; bd = 30;
-    items.forEach(it => { if (it.vis && it.c && it.res.kind === 'func'){ const y = evalAt(it.c.js, x, 0, 0, P), d = Math.abs(Y(y) - py); if (isFinite(y) && d < bd){ bd = d; best = {x, y, t:coordText(x, y)}; } } }); }
+  if (!best){
+    const g = mkG(V, W, H), arr = traceItems().filter(i => i.kind !== 'point');
+    if (arr.length){ const cache = new Map(), so = it => { let s = cache.get(it); if (!s){ s = curveSegs(it, P, g); cache.set(it, s); } return s; };
+      const idx = pickTrace(arr, P, g, px, py, so);
+      if (idx >= 0){ const n = nearestOnSegs(so(arr[idx]), px, py);
+        if (n && n.d < 30){ const r = traceOn(arr[idx], P, g, px, py, so(arr[idx])); if (r) best = {x:r.x, y:r.y, t:coordText(r.x, r.y)}; } } } }
   if (best){ selMark = {x:best.x, y:best.y}; showTip(X(best.x), Y(best.y), best.t); buzz(8); } else hideTip();
   requestDraw();
 }
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, {x:e.offsetX, y:e.offsetY});
-  if (ptr.size === 1){ moved = false; downT = Date.now(); downPos = {x:e.offsetX, y:e.offsetY}; if (GST.tr && !GST.d3) traceTo(e.offsetX); } else moved = true;
+  if (ptr.size === 1){ moved = false; downT = Date.now(); downPos = {x:e.offsetX, y:e.offsetY};
+    if (GST.tr){ if (GST.d3) show3(e.offsetX, e.offsetY, 1e4); else { traceBegin(e.offsetX, e.offsetY); traceMove(e.offsetX, e.offsetY); } } }
+  else moved = true;
   if (!GST.tr) tip.style.opacity = 0;
 });
 cv.addEventListener('pointermove', e => {
@@ -1652,18 +2012,17 @@ cv.addEventListener('pointermove', e => {
   const old = ptr.get(e.pointerId), nw = {x:e.offsetX, y:e.offsetY};
   if (ptr.size === 1){
     if (Math.hypot(nw.x - downPos.x, nw.y - downPos.y) > 6) moved = true;
-    if (GST.d3){ view3.yaw += (nw.x - old.x) * .01; view3.pitch = Math.max(-1.45, Math.min(1.45, view3.pitch + (nw.y - old.y) * .008)); requestDraw(); }
-    else if (GST.tr) traceTo(nw.x);
+    if (GST.tr){ if (GST.d3) show3(nw.x, nw.y, 1e4); else traceMove(nw.x, nw.y); }
+    else if (GST.d3){ view3.yaw += (nw.x - old.x) * .01; view3.pitch = Math.max(-1.45, Math.min(1.45, view3.pitch + (nw.y - old.y) * .008)); requestDraw(); }
     else if (moved){ const sx = (V.x1 - V.x0) / W, sy = (V.y1 - V.y0) / H, dx = nw.x - old.x, dy = nw.y - old.y;
       V = {x0:V.x0 - dx * sx, x1:V.x1 - dx * sx, y0:V.y0 + dy * sy, y1:V.y1 + dy * sy}; selMark = null; requestDraw(); gsaveSoon(); }
   } else if (ptr.size === 2){
     const other = [...ptr.entries()].find(([id]) => id !== e.pointerId)[1];
     const ox = Math.abs(old.x - other.x), oy = Math.abs(old.y - other.y), nx = Math.abs(nw.x - other.x), ny = Math.abs(nw.y - other.y);
     const d0 = Math.hypot(ox, oy), d1 = Math.hypot(nx, ny);
-    if (d0 > 0 && d1 > 0){
-      if (GST.d3){ view3.zoom = Math.max(.3, Math.min(6, view3.zoom * d1 / d0)); requestDraw(); }
-      else { let fx = d0 / d1, fy = d0 / d1; if (!GST.eq){ if (ox > 40 && nx > 10) fx = ox / nx; if (oy > 40 && ny > 10) fy = oy / ny; }
-        zoomXY((nw.x + other.x) / 2, (nw.y + other.y) / 2, fx, fy); } }
+    if (GST.d3){ if (d0 > 0 && d1 > 0) zoom3(d0 / d1); pan3((nw.x - old.x) / 2, (nw.y - old.y) / 2); }
+    else if (d0 > 0 && d1 > 0){ let fx = d0 / d1, fy = d0 / d1; if (!GST.eq){ if (ox > 40 && nx > 10) fx = ox / nx; if (oy > 40 && ny > 10) fy = oy / ny; }
+      zoomXY((nw.x + other.x) / 2, (nw.y + other.y) / 2, fx, fy); }
   }
   ptr.set(e.pointerId, nw);
 });
@@ -1672,10 +2031,10 @@ cv.addEventListener('pointermove', e => {
   if (t === 'pointerup' && single && !moved && Date.now() - downT < 400) tap(e.offsetX, e.offsetY);
   if (!ptr.size) requestDraw();
 }));
-cv.addEventListener('wheel', e => { e.preventDefault(); const f = e.deltaY < 0 ? .85 : 1 / .85; if (GST.d3){ view3.zoom = Math.max(.3, Math.min(6, view3.zoom / f)); requestDraw(); } else zoomXY(e.offsetX, e.offsetY, f, f); }, {passive:false});
+cv.addEventListener('wheel', e => { e.preventDefault(); const f = e.deltaY < 0 ? .85 : 1 / .85; if (GST.d3) zoom3(f); else zoomXY(e.offsetX, e.offsetY, f, f); }, {passive:false});
 
 /* Einpassen */
-function resetView3(){ view3.yaw = -0.7; view3.pitch = 0.55; view3.zoom = 1; requestDraw(); }
+function resetView3(){ view3.yaw = -0.7; view3.pitch = 0.55; view3.tx = 0; view3.ty = 0; view3.R = 5; hideTip(); requestDraw(); }
 function autoFit(){
   if (GST.d3){ resetView3(); return; }
   const fy = [], bx = [], by = []; const sxp = (V.x1 - V.x0) / W; let hasF = false;
