@@ -12,6 +12,11 @@ import functools
 from fractions import Fraction
 from collections import Counter
 from tokenize import TokenError
+from decimal import Decimal, ROUND_HALF_UP
+try:
+    from konstanten import CONSTANTS
+except Exception:  # pragma: no cover
+    CONSTANTS = []
 
 try:
     import sympy as sp
@@ -299,13 +304,29 @@ def find_dvar(s, start):
     return -1, "", -1
 
 
+GREEK_ID = {"α": "alpha", "β": "beta", "γ": "gamma", "δ": "delta", "ε": "epsilon", "ζ": "zeta", "η": "eta",
+            "θ": "theta", "ι": "iota", "κ": "kappa", "λ": "lamda", "μ": "mu", "ν": "nu", "ξ": "xi", "ρ": "rho",
+            "σ": "sigma", "τ": "tau", "φ": "phi", "χ": "chi", "ψ": "psi", "ω": "omega", "ħ": "h_bar",
+            "Γ": "Gamma", "Δ": "Delta", "Θ": "Theta", "Λ": "Lamda", "Ξ": "Xi", "Φ": "Phi", "Ψ": "Psi", "Ω": "Omega"}
+
+
 class Engine:
+    @property
+    def deg(self):
+        return self.ang == "deg"
+
+    @deg.setter
+    def deg(self, v):
+        self.ang = "deg" if v else "rad"
+
     def __init__(self):
         self.vars = {}
         self.funcs = {}
         self.defs = {}
         self.ans = sp.Integer(0)
-        self.deg = True
+        self.ang = "deg"           # "deg" | "rad" | "gon"
+        self.numfmt = "norm"       # "norm" | "fix" | "sci" | "eng"
+        self.basisn = False
         self.digits = 15
         self.decimal_comma = True
         self.builtin = set(self._ns().keys())
@@ -333,7 +354,7 @@ class Engine:
             if kind == "∫":
                 i = k + 1
                 sub, sup, i = parse_scripts(s, i)
-                if sub is None and sup is None and s[i:].lstrip().startswith("("):
+                if sub is None and sup is None and s[i:i + 1] == "(":
                     s = s[:k] + "integral" + s[i:]
                     continue
                 pos, var, end = find_dvar(s, i)
@@ -353,7 +374,7 @@ class Engine:
                 i = k + 1
                 sub, sup, i = parse_scripts(s, i)
                 if sub is None and sup is None:
-                    if s[i:].lstrip().startswith("("):
+                    if s[i:i + 1] == "(":
                         s = s[:k] + fname + s[i:]
                         continue
                     raise ValueError("%s braucht Grenzen, z. B.  %s_{k=1}^{n} k²" % (kind, kind))
@@ -423,11 +444,14 @@ class Engine:
 
     def prepare(self, s, dec_rational=True):
         s = self.symbolize(s.strip())
+        if any(c in GREEK_ID for c in s):
+            s = "".join(GREEK_ID[c] + (" " if i + 1 < len(s) and s[i + 1] in GREEK_ID else "") if c in GREEK_ID else c
+                        for i, c in enumerate(s))
         for a, b in UNI.items():
             s = s.replace(a, b)
         s = re.sub(r"√\s*(\d+(?:[.,]\d+)?|[^\W\d]\w*)", r"wurzel(\1)", s)
         s = s.replace("√", "wurzel")
-        s = s.replace("°", "" if self.deg else "*pi/180")
+        s = s.replace("°", {"deg": "", "gon": "*10/9"}.get(self.ang, "*pi/180"))
         if self.decimal_comma:
             s = re.sub(r"(?<=\d),(?=\d)", ".", s)
         s = s.replace(";", ",")
@@ -451,10 +475,11 @@ class Engine:
         return parse_expr(code, local_dict=ns, global_dict=gl or GLOBALS,
                           transformations=TRANSFORMS, evaluate=evaluate)
 
-    def expr_from(self, text, free=()):
+    def expr_from(self, text, free=(), keep_angle=False):
         """Textausdruck -> sympy-Ausdruck (für Graphen)."""
-        old = self.deg
-        self.deg = False          # Graphen immer im Bogenmaß
+        old = self.ang
+        if not keep_angle:
+            self.ang = "rad"      # Graphen immer im Bogenmaß
         try:
             s = self.prepare(text)
             s = re.sub(r"^\s*[^\W\d]\w*(\(\s*\w+\s*\))?\s*(:=|=)\s*(?!=)", "", s)
@@ -464,7 +489,7 @@ class Engine:
                 v = v.value
             return sp.sympify(v)
         finally:
-            self.deg = old
+            self.ang = old
 
     def _var(self, expr, v=None):
         if v is not None:
@@ -535,8 +560,26 @@ class Engine:
         d = self.digits
         mpmath.mp.dps = d + 12
         try:
-            t = mpmath.nstr(mpmath.mpf(str(x)), d)
-            return t[:-2] if t.endswith(".0") else t
+            mode = self.numfmt
+            if mode == "norm":
+                t = mpmath.nstr(mpmath.mpf(str(x)), d)
+                return t[:-2] if t.endswith(".0") else t
+            D = Decimal(mpmath.nstr(mpmath.mpf(str(x)), d + 15, strip_zeros=False))
+            if D == 0:
+                return "0"
+            if mode == "fix":
+                return format(D.quantize(Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP), "f")
+            e = D.adjusted()
+            if mode == "eng":
+                E = 3 * (e // 3)
+                mant = D.scaleb(-E)
+                k = max(0, d - (e - E + 1))
+            else:
+                E = e
+                mant = D.scaleb(-E)
+                k = max(0, d - 1)
+            ms = format(mant.quantize(Decimal(1).scaleb(-k), rounding=ROUND_HALF_UP), "f")
+            return ms + "×10" + str(E).translate(SUP) if E != 0 else ms
         except Exception:
             return str(x)
 
@@ -649,14 +692,15 @@ class Engine:
     # ───────────── Namespace ─────────────
     def _ns(self, exclude=()):
         ns = {}
-        deg, S = self.deg, self
+        deg, S = self.ang == "deg", self
+        kang = {"deg": sp.pi / 180, "gon": sp.pi / 200}.get(self.ang)
 
         def tin(x):
             x = sp.sympify(x)
-            return x * sp.pi / 180 if deg else x
+            return x * kang if kang is not None else x
 
         def tout(r):
-            return r * 180 / sp.pi if deg else r
+            return r / kang if kang is not None else r
 
         def A(names, f):
             for n in names.split():
@@ -683,6 +727,8 @@ class Engine:
                      ("atanh artanh", sp.atanh)):
             A(n, f)
         A("grad", lambda x: sp.sympify(x) * 180 / sp.pi)
+        A("ingon", lambda x: sp.sympify(x) * 200 / sp.pi)
+        A("ausgon", lambda x: sp.sympify(x) * sp.pi / 200)
         A("bogen", lambda x: sp.sympify(x) * sp.pi / 180)
 
         # Exponential / Logarithmus / Wurzeln / Rundung
@@ -716,7 +762,7 @@ class Engine:
             z = sp.sympify(z)
             r = sp.simplify(sp.Abs(z))
             th = tout(sp.simplify(sp.arg(z)))
-            u = "°" if deg else " rad"
+            u = {"deg": "°", "gon": " gon"}.get(S.ang, " rad")
             la, lb = S.approx_of(r), S.approx_of(th)
             ex_r, ex_t = S.one_line(r), S.one_line(th)
             if re.search(r"atan|acos|asin|arg", ex_t) and lb:
@@ -965,6 +1011,94 @@ class Engine:
                                               for j in range(int(k) + 1)]))
         A("poissonpmf", lambda l, k: sp.exp(-l) * l ** k / sp.factorial(k))
 
+
+        # ── Casio-Funktionen: Pol/Rec, DMS, Int, ÷R, Rnd, Quartile, Verteilungen, Logik, Konstanten ──
+        def pol(x, y):
+            x, y = sp.sympify(x), sp.sympify(y)
+            r, th = sp.simplify(sp.sqrt(x ** 2 + y ** 2)), tout(sp.atan2(y, x))
+            la, lb = S.approx_of(r), S.approx_of(th)
+            return Raw("r = %s%s\nθ = %s%s" % (S.one_line(r), ("   ≈ " + la) if la else "", S.one_line(th), ("   ≈ " + lb) if lb else ""))
+
+        def rec(r, th):
+            r, ph = sp.sympify(r), tin(th)
+            xx, yy = sp.simplify(r * sp.cos(ph)), sp.simplify(r * sp.sin(ph))
+            la, lb = S.approx_of(xx), S.approx_of(yy)
+            return Raw("x = %s%s\ny = %s%s" % (S.one_line(xx), ("   ≈ " + la) if la else "", S.one_line(yy), ("   ≈ " + lb) if lb else ""))
+        A("pol", pol)
+        A("rec", rec)
+
+        def dms(x):
+            x = sp.nsimplify(sp.sympify(x), rational=True) if not isinstance(sp.sympify(x), sp.Rational) else sp.sympify(x)
+            sg = "-" if x < 0 else ""
+            x = abs(x)
+            d = sp.floor(x)
+            rem = (x - d) * 60
+            m = sp.floor(rem)
+            sec = (rem - m) * 60
+            st = S.fr(sp.N(sec, 20)) if not sec.is_Integer else str(sec)
+            return Raw("%s%d°%d′%s″" % (sg, d, m, S.clean(st)))
+        A("dms", dms)
+        A("dmsin ausdms", lambda d, m=0, sx=0: sp.sympify(d) + sp.sympify(m) / 60 + sp.sympify(sx) / 3600)
+
+        def ganzteil(x):
+            v = sp.sympify(x)
+            return sp.floor(v) if v.is_nonnegative else sp.ceiling(v) if v.is_negative else sp.Integer(int(sp.N(v)))
+        A("ganzteil ganz int_", ganzteil)
+        A("intg", sp.floor)
+
+        def divrest(a, b):
+            q, r = divmod(int(a), int(b))
+            return Raw("Quotient q = %d\nRest r = %d" % (q, r))
+        A("divrest", divrest)
+        A("rnd", lambda x: sp.Float(sp.N(x, 40)).round(S.digits))
+        A("ranint zufallint", lambda a, b: sp.Integer(random.randint(int(a), int(b))))
+
+        def _med(xs):
+            n = len(xs)
+            return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
+
+        def _sorted(a):
+            return sorted(S._flat(a), key=lambda v: float(sp.N(v)))
+
+        def q1(*a):
+            xs = _sorted(a)
+            return _med(xs[:len(xs) // 2] or xs)
+
+        def q3(*a):
+            xs = _sorted(a)
+            return _med(xs[(len(xs) + 1) // 2:] or xs)
+        A("q1", q1)
+        A("q3", q3)
+        A("anzahl", lambda *a: len(S._flat(a)))
+        A("summex", lambda *a: sp.Add(*S._flat(a)))
+        A("summex2", lambda *a: sp.Add(*[v ** 2 for v in S._flat(a)]))
+
+        def normcdf4(*a):
+            F = lambda x, mu, s_: (1 + sp.erf((x - mu) / (s_ * sp.sqrt(2)))) / 2
+            if len(a) >= 4:
+                return F(a[1], a[2], a[3]) - F(a[0], a[2], a[3])
+            x = a[0]
+            mu = a[1] if len(a) > 1 else 0
+            sg = a[2] if len(a) > 2 else 1
+            return F(x, mu, sg)
+        A("normcdf", normcdf4)
+        A("invnorm", lambda p, mu=0, sg=1: mu + sg * sp.sqrt(2) * sp.erfinv(2 * sp.sympify(p) - 1))
+        A("poissoncdf", lambda l, k: sp.Add(*[sp.exp(-l) * l ** j / sp.factorial(j) for j in range(int(k) + 1)]))
+        A("einheitsvektor", lambda v: v / v.norm())
+
+        # Logik / Basis-N
+        A("und", lambda a, b: sp.Integer(int(a) & int(b)))
+        A("oder", lambda a, b: sp.Integer(int(a) | int(b)))
+        A("xor", lambda a, b: sp.Integer(int(a) ^ int(b)))
+        A("xnor", lambda a, b: sp.Integer(~(int(a) ^ int(b))))
+        A("nicht", lambda a: sp.Integer(~int(a)))
+        A("neg", lambda a: sp.Integer(-int(a)))
+        A("basisn", lambda a: Raw(S.basis_lines(int(a))))
+
+        # Physikalische Konstanten (CONST)
+        for cid, csym, cname, cval, cunit in CONSTANTS:
+            ns[cid] = sp.Float(cval, 17) if ("." in cval or "e" in cval) else sp.Integer(int(cval))
+
         # Benutzer-Variablen und -Funktionen
         for k, v in self.vars.items():
             ns[k] = v
@@ -1188,6 +1322,8 @@ class Engine:
         A("lg ld log", None)
         for n in ("lg", "ld", "log"):
             ns[n] = sp.Function(n)
+        for cid, *_r in CONSTANTS:
+            ns.pop(cid, None)
         ns["DEGSYM"] = sp.Symbol(r"{}^{\circ}")
         return ns
 
@@ -1272,8 +1408,8 @@ class Engine:
         return -1, ""
 
     def graph_batch(self, entries):
-        old = self.deg
-        self.deg = False                      # Graphen immer im Bogenmaß
+        old = self.ang
+        self.ang = "rad"                      # Graphen immer im Bogenmaß
         ns = self._ns()
         for k in list(self.vars):             # Rechner-Variablen stören die Schieberegler nicht
             ns.pop(k, None)
@@ -1289,7 +1425,7 @@ class Engine:
                 except Exception as ex:
                     out.append({"kind": "err", "msg": self._gmsg(ex)})
         finally:
-            self.deg = old
+            self.ang = old
         return out
 
     def _pe(self, s, G):
@@ -1467,6 +1603,251 @@ class Engine:
         return self._fin("area", params, js=self._js(f, params),
                          lo=self._js(self._pe(args[1], G), params), hi=self._js(self._pe(args[2], G), params))
 
+    # ───────────── Casio-Zusatzfunktionen: Darstellungen, CALC, Statistik, Tabelle, Tabellenkalkulation ─────────────
+    def basis_lines(self, n):
+        m = n & 0xFFFFFFFF if n < 0 else n
+        return "DEZ  %d\nHEX  %s\nBIN  %s\nOKT  %s" % (n, format(m, "X"), format(m, "b"), format(m, "o"))
+
+    def alt_forms(self, v):
+        if isinstance(v, Out):
+            v = v.value
+        alt = {}
+        if isinstance(v, sp.Rational) and not v.is_Integer and abs(v.p) > v.q:
+            w, r = divmod(abs(v.p), v.q)
+            alt["mixed"] = "%s%d\\frac{%d}{%d}" % ("-" if v.p < 0 else "", w, r, v.q)
+        if isinstance(v, sp.Expr) and v.is_number and not v.free_symbols:
+            a = self.approx_of(v)
+            if a:
+                alt["dec"] = a
+            if v.is_real is False:
+                d = self.digits
+                fac, unit = {"deg": (180 / sp.pi, r"^{\circ}"), "gon": (200 / sp.pi, r"\,\mathrm{gon}")}.get(self.ang, (1, r"\,\mathrm{rad}"))
+                rr, th = sp.N(sp.Abs(v), d + 5), sp.N(sp.arg(v) * fac, d + 5)
+                alt["polar"] = r"%s \angle %s%s" % (self.clean(self.fr(rr)), self.clean(self.fr(th)), unit)
+        return alt
+
+    def _preview_items(self, raw):
+        raw = raw.strip().replace(":=", "=")
+        raw = raw.replace("°", "*DEGSYM")
+        s = self.prepare(raw, dec_rational=False)
+        ns = self._pns()
+        if any(find_top_eq(p) >= 0 for p in split_top(s, ",")):
+            return list(self._parse("[" + conv_args(s) + "]", ns, evaluate=False, gl=self.GL_PREVIEW))
+        return [self._parse(conv_group(s), ns, evaluate=False, gl=self.GL_PREVIEW)]
+
+    def calc_vars(self, text):
+        """CALC: alle Variablen im Ausdruck (mit aktuellem Speicherwert als Vorschlag)."""
+        names = set()
+        for it in self._preview_items(text):
+            if isinstance(it, sp.Basic):
+                names |= {x.name for x in it.free_symbols if x.name != "DEGSYM"}
+        return [{"name": n, "value": (self.one_line(self.vars[n]) if n in self.vars else "")} for n in sorted(names)]
+
+    def evaluate_with(self, text, values):
+        saved = dict(self.vars)
+        try:
+            ns = self._ns()
+            for k, v in values.items():
+                if str(v).strip() == "":
+                    continue
+                val = self._parse(conv_group(self.prepare(str(v))), ns)
+                self.vars[k] = sp.sympify(val.value if isinstance(val, Out) else val)
+            return self.evaluate(text)
+        finally:
+            self.vars = saved
+
+    @staticmethod
+    def _lin(xs, ys):
+        n = len(xs)
+        sx, sy = sum(xs), sum(ys)
+        sxx, sxy, syy = sum(x * x for x in xs), sum(x * y for x, y in zip(xs, ys)), sum(y * y for y in ys)
+        den = n * sxx - sx * sx
+        if n < 2 or den == 0:
+            return None
+        b = (n * sxy - sx * sy) / den
+        a = (sy - b * sx) / n
+        dy = n * syy - sy * sy
+        r = (n * sxy - sx * sy) / math.sqrt(den * dy) if dy > 0 else None
+        return a, b, r
+
+    @staticmethod
+    def _solve(M, v):
+        n = len(v)
+        A = [row[:] + [v[i]] for i, row in enumerate(M)]
+        for i in range(n):
+            piv = max(range(i, n), key=lambda r: abs(A[r][i]))
+            if abs(A[piv][i]) < 1e-300:
+                return None
+            A[i], A[piv] = A[piv], A[i]
+            for r in range(n):
+                if r != i:
+                    f = A[r][i] / A[i][i]
+                    A[r] = [a - f * b for a, b in zip(A[r], A[i])]
+        return [A[i][n] / A[i][i] for i in range(n)]
+
+    def stat_analyze(self, d):
+        fs = [max(0, int(float(f))) for f in (d.get("f") or [1] * len(d["x"]))]
+        xs0 = [float(v) for v in d["x"]]
+        has_y = bool(d.get("y")) and any(str(v).strip() != "" for v in d["y"])
+        ys0 = [float(v) for v in d["y"]] if has_y else None
+        X, Y = [], []
+        for i, x in enumerate(xs0):
+            for _ in range(min(fs[i] if i < len(fs) else 1, 2000)):
+                X.append(x)
+                if has_y:
+                    Y.append(ys0[i])
+        n = len(X)
+        out = {"n": n}
+        if n == 0:
+            return out
+
+        def one(v, key):
+            sv = sorted(v)
+            m = sum(v) / len(v)
+            ss = sum((a - m) ** 2 for a in v)
+            half = len(sv) // 2
+            med = lambda t: t[len(t) // 2] if len(t) % 2 else (t[len(t) // 2 - 1] + t[len(t) // 2]) / 2
+            cnt = Counter(sv)
+            top = max(cnt.values())
+            out.update({key + "sum": sum(v), key + "sum2": sum(a * a for a in v), key + "mean": m,
+                        key + "sigma": math.sqrt(ss / len(v)), key + "s": math.sqrt(ss / (len(v) - 1)) if len(v) > 1 else None,
+                        key + "min": sv[0], key + "max": sv[-1], key + "med": med(sv),
+                        key + "q1": med(sv[:half] or sv), key + "q3": med(sv[(len(sv) + 1) // 2:] or sv),
+                        key + "mode": [k for k, c in sorted(cnt.items()) if c == top] if top > 1 else []})
+        one(X, "x")
+        if has_y and len(Y) == n:
+            one(Y, "y")
+            out["sumxy"] = sum(a * b for a, b in zip(X, Y))
+            reg = {}
+            lin = self._lin(X, Y)
+            if lin:
+                reg["lin"] = {"name": "Linear  y = a + b·x", "a": lin[0], "b": lin[1], "r": lin[2]}
+            if n >= 3:
+                sol = self._solve([[sum(x ** (i + j) for x in X) for j in range(3)] for i in range(3)],
+                                  [sum(y * x ** i for x, y in zip(X, Y)) for i in range(3)])
+                if sol:
+                    reg["quad"] = {"name": "Quadratisch  y = a + b·x + c·x²", "a": sol[0], "b": sol[1], "c": sol[2]}
+            if all(x > 0 for x in X):
+                t = self._lin([math.log(x) for x in X], Y)
+                if t:
+                    reg["ln"] = {"name": "Logarithmisch  y = a + b·ln x", "a": t[0], "b": t[1], "r": t[2]}
+                if all(y > 0 for y in Y):
+                    t = self._lin([math.log(x) for x in X], [math.log(y) for y in Y])
+                    if t:
+                        reg["pot"] = {"name": "Potenz  y = a·x^b", "a": math.exp(t[0]), "b": t[1], "r": t[2]}
+            if all(y > 0 for y in Y):
+                t = self._lin(X, [math.log(y) for y in Y])
+                if t:
+                    reg["exp"] = {"name": "Exponentiell  y = a·e^(b·x)", "a": math.exp(t[0]), "b": t[1], "r": t[2]}
+                    reg["ab"] = {"name": "ab^x  y = a·b^x", "a": math.exp(t[0]), "b": math.exp(t[1]), "r": t[2]}
+            if all(x != 0 for x in X):
+                t = self._lin([1 / x for x in X], Y)
+                if t:
+                    reg["inv"] = {"name": "Invers  y = a + b/x", "a": t[0], "b": t[1], "r": t[2]}
+            out["reg"] = reg
+            e = d.get("est")
+            if e and e.get("model") in reg and str(e.get("value", "")).strip() != "":
+                m, v = reg[e["model"]], float(e["value"])
+                a, b, c = m.get("a"), m.get("b"), m.get("c", 0)
+                f = {"lin": lambda x: a + b * x, "quad": lambda x: a + b * x + c * x * x, "ln": lambda x: a + b * math.log(x),
+                     "pot": lambda x: a * x ** b, "exp": lambda x: a * math.exp(b * x), "ab": lambda x: a * b ** x,
+                     "inv": lambda x: a + b / x}[e["model"]]
+                g = {"lin": lambda y: (y - a) / b, "ln": lambda y: math.exp((y - a) / b), "pot": lambda y: (y / a) ** (1 / b),
+                     "exp": lambda y: math.log(y / a) / b, "ab": lambda y: math.log(y / a) / math.log(b),
+                     "inv": lambda y: b / (y - a)}.get(e["model"])
+                try:
+                    out["est_y"] = f(v)
+                except Exception:
+                    out["est_y"] = None
+                try:
+                    out["est_x"] = g(v) if g else None
+                except Exception:
+                    out["est_x"] = None
+        return out
+
+    def _pe_value(self, text):
+        v = self._parse(conv_group(self.prepare(str(text))), self._ns())
+        return sp.sympify(v.value if isinstance(v, Out) else v)
+
+    def table_eval(self, d):
+        """Tabelle: f(x) und optional g(x) von Start bis Ende mit Schrittweite (Winkeleinheit wie im Rechner)."""
+        x0, x1, st = [float(sp.N(self._pe_value(d[k]))) for k in ("x0", "x1", "step")]
+        if st == 0 or (x1 - x0) / st < 0:
+            raise ValueError("Schrittweite passt nicht zu Start und Ende.")
+        n = int(math.floor((x1 - x0) / st + 1e-9)) + 1
+        if n > 400:
+            raise ValueError("Zu viele Zeilen (max. 400) – Schrittweite vergrößern.")
+        x = sp.Symbol("x")
+        funcs = []
+        for key in ("f", "g"):
+            txt = (d.get(key) or "").strip()
+            if txt:
+                ex = self.expr_from(txt, ("x",), keep_angle=True)
+                funcs.append((key, sp.lambdify(x, ex, modules=["math", "mpmath"])))
+        rows = []
+        for k in range(n):
+            xv = x0 + k * st
+            row = {"x": xv}
+            for key, f in funcs:
+                try:
+                    c = complex(f(xv))
+                    row[key] = c.real if abs(c.imag) < 1e-12 * max(1, abs(c.real)) and c.real == c.real and abs(c.real) != float("inf") else None
+                except Exception:
+                    row[key] = None
+            rows.append(row)
+        return {"rows": rows, "keys": [k for k, _ in funcs]}
+
+    def sheet_eval(self, cells):
+        """Tabellenkalkulation: Zellen A1…J99, Formeln mit '=', Bereiche A1:A5 (z. B. =summe(A1:A5))."""
+        vals, state, out = {}, {}, {}
+        ref_re, rng_re = re.compile(r"\b([A-J])(\d{1,2})\b"), re.compile(r"\b([A-J])(\d{1,2})\s*:\s*([A-J])(\d{1,2})\b")
+
+        def evaluate_expr(expr):
+            def rng(m):
+                c0, r0, c1, r1 = m.group(1), int(m.group(2)), m.group(3), int(m.group(4))
+                refs = ["%s%d" % (chr(c), r) for c in range(ord(min(c0, c1)), ord(max(c0, c1)) + 1)
+                        for r in range(min(r0, r1), max(r0, r1) + 1)]
+                return ";".join("(%s)" % sp.sstr(val(r)) for r in refs)
+            expr = rng_re.sub(rng, expr)
+            expr = ref_re.sub(lambda m: "(%s)" % sp.sstr(val(m.group(0))), expr)
+            res = self.evaluate(expr)
+            if res["kind"] == "err":
+                raise ValueError(res["msg"].split("\n")[0])
+            if res.get("value") is None:
+                raise ValueError("kein Zahlenwert")
+            return sp.sympify(res["value"])
+
+        def val(ref):
+            if ref in vals:
+                return vals[ref]
+            if state.get(ref) == 1:
+                raise ValueError("Zirkelbezug")
+            state[ref] = 1
+            t = str(cells.get(ref) or "").strip()
+            if t == "":
+                v = sp.Integer(0)
+            elif t.startswith("="):
+                v = evaluate_expr(t[1:])
+            else:
+                v = self._pe_value(t)
+            state[ref] = 2
+            vals[ref] = v
+            return v
+
+        saved = self.ans
+        try:
+            for ref, t in cells.items():
+                if str(t).strip() == "":
+                    continue
+                try:
+                    v = val(ref)
+                    out[ref] = {"v": self.one_line(v).replace("\n", " "), "d": self.approx_of(v)}
+                except Exception as ex:
+                    out[ref] = {"err": str(ex) or "Fehler"}
+        finally:
+            self.ans = saved
+        return out
+
     # ───────────── Hauptauswertung ─────────────
     CALC_RE = re.compile(
         r"(?<![\w.])(ableitung|diff|abl|integral|integrate|limes|grenzwert|lim|limes_plus|limes_minus|"
@@ -1475,14 +1856,14 @@ class Engine:
 
     def evaluate(self, text):
         raw = text.strip()
-        old_deg = self.deg
+        old_deg = self.ang
         calc = bool(self.CALC_RE.search(raw) or re.search(
             r"∫|lim\s*_|(?<![A-Za-z0-9_])[d∂]\s*(?:\^\s*\{?\s*\d+\s*\}?|[²³])?\s*/\s*[d∂]", raw))
         if calc:
-            self.deg = False      # Analysis rechnet immer im Bogenmaß
+            self.ang = "rad"      # Analysis rechnet immer im Bogenmaß
         try:
             res = self._evaluate(raw)
-            if calc and old_deg and res.get("kind") == "ok" and re.search(r"\b(a?(sin|cos|tan|cot)h?)\b", raw):
+            if calc and old_deg != "rad" and res.get("kind") == "ok" and re.search(r"\b(a?(sin|cos|tan|cot)h?)\b", raw):
                 res["extra"].append(("Hinweis", "Analysis-Funktionen rechnen immer im Bogenmaß (rad)."))
             return res
         except ZeroDivisionError:
@@ -1501,7 +1882,7 @@ class Engine:
         except Exception as e:
             return {"kind": "err", "msg": str(e) or type(e).__name__}
         finally:
-            self.deg = old_deg
+            self.ang = old_deg
 
     def _evaluate(self, raw):
         m = re.match(r"^\s*(?:vergiss|clear|loesche)\s+(\w+)\s*$", raw, re.I)
@@ -1517,6 +1898,16 @@ class Engine:
             else:
                 raise ValueError("'%s' ist nicht definiert." % name)
             return {"kind": "assign", "input": raw, "def": None, "main": txt, "extra": [], "value": None}
+        mm = re.match(r"^\s*M\s*([+\-−])\s*$", raw)
+        if mm:
+            cur = self.vars.get("M", sp.Integer(0))
+            self.vars["M"] = sp.sympify(cur + self.ans if mm.group(1) == "+" else cur - self.ans)
+            main, extra = self.render(self.vars["M"])
+            return {"kind": "assign", "input": raw, "def": None, "main": "M = " + main, "extra": extra,
+                    "value": self.vars["M"], "itex": None, "tex": self._safe(lambda: "M = " + (self.render_tex(self.vars["M"]) or ""))}
+        ms = re.match(r"^(.*\S)\s*(?:→|->|⟶)\s*([^\W\d]\w*)\s*$", raw)
+        if ms and ms.group(1).count("{") == ms.group(1).count("}") and ms.group(2) not in self.builtin:
+            return self._evaluate("%s = (%s)" % (ms.group(2), ms.group(1)))
         s = self.prepare(raw)
         if s.count("(") != s.count(")"):
             raise ValueError("Die Klammern passen nicht zusammen.")
@@ -1616,7 +2007,10 @@ class Engine:
             if und:
                 extra.append(("Hinweis", "Unbekannte Funktion: %s – Tippfehler? "
                                          "(Hilfe → Funktionsliste)" % ", ".join(und)))
+        if self.basisn and isinstance(val, sp.Integer):
+            extra.append(("Basis-N", self.basis_lines(int(val))))
         return {"kind": "ok", "input": raw, "main": main, "extra": extra, "value": newans,
-                "tex": self._safe(lambda: self.render_tex(v)), "itex": self.preview_tex(raw)}
+                "tex": self._safe(lambda: self.render_tex(v)), "itex": self.preview_tex(raw),
+                "alt": self._safe(lambda: self.alt_forms(val)) or {}}
 
 

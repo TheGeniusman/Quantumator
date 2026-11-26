@@ -126,17 +126,17 @@ def B(label, ins=None, kind="fn"):
 KEYPADS = {
     "Basis": [
         [B("C", "<C>", "del"), B("⌫", "<DEL>", "del"), B("(", kind="op"), B(")", kind="op"),
-         B(";", kind="op"), B("÷", "/", "op")],
-        [B("7", kind="num"), B("8", kind="num"), B("9", kind="num"), B("×", "*", "op"),
-         B("x²", "^2"), B("xʸ", "^(□)")],
-        [B("4", kind="num"), B("5", kind="num"), B("6", kind="num"), B("−", "-", "op"),
-         B("√", "√(¦)"), B("n!", "!")],
+         B(";", kind="op"), B("÷", "÷", "op")],
+        [B("7", kind="num"), B("8", kind="num"), B("9", kind="num"), B("×", "×", "op"),
+         B("x²", "<SQ>"), B("xʸ", "<SUP>")],
+        [B("4", kind="num"), B("5", kind="num"), B("6", kind="num"), B("−", "−", "op"),
+         B("√", "<SQRT>"), B("n!", "!")],
         [B("1", kind="num"), B("2", kind="num"), B("3", kind="num"), B("+", kind="op"),
-         B("a⁄b", "(¦)/(□)"), B("|x|", "|¦|")],
+         B("a⁄b", "<FRAC>"), B("|x|", "<ABS>")],
         [B("0", kind="num"), B(",", "<DEC>", "num"), B("π", "π"), B("e"), B("ans"),
          B("=", "<EQ>", "acc")],
-        [B("x"), B("y"), B("◀", "<LEFT>", "op"), B("▶", "<RIGHT>", "op"), B("⇥", "<NEXT>", "op"),
-         B("Gl.=", "=", "op")],
+        [B("x"), B("y"), B("◀", "<LEFT>", "op"), B("▶", "<RIGHT>", "op"), B("▲", "<UP>", "op"),
+         B("▼", "<DOWN>", "op")],
     ],
     "Funktionen": [
         [B("sin", "sin(¦)"), B("cos", "cos(¦)"), B("tan", "tan(¦)"),
@@ -354,31 +354,91 @@ def not_ready():
     return None
 
 
+def apply_settings(e, data):
+    if "ang" in data:
+        e.ang = data["ang"] if data["ang"] in ("deg", "rad", "gon") else "deg"
+    else:
+        e.ang = "deg" if data.get("deg", True) else "rad"
+    e.decimal_comma = bool(data.get("dec", True))
+    e.digits = max(4, min(120, int(data.get("digits", 15))))
+    e.numfmt = data.get("numfmt", "norm") if data.get("numfmt") in ("norm", "fix", "sci", "eng") else "norm"
+    e.basisn = bool(data.get("bn", False))
+
+
+def run_engine(fn, timeout=60):
+    box = {}
+
+    def work():
+        try:
+            box["r"] = fn()
+        except Exception as ex:
+            box["r"] = {"kind": "err", "msg": str(ex) or type(ex).__name__, "extra": [], "vars": []}
+    t = threading.Thread(target=work, daemon=True)
+    t.start()
+    t.join(timeout)
+    return box.get("r") or {"kind": "err", "msg": "Zeitüberschreitung (%d s) – die Berechnung ist zu aufwendig." % timeout, "extra": [], "vars": []}
+
+
+def eval_response(r):
+    res = {"kind": r["kind"], "input": r.get("input", ""), "main": r.get("main", ""),
+           "extra": [[a, b] for a, b in r.get("extra", [])], "msg": r.get("msg", ""),
+           "tex": r.get("tex"), "itex": r.get("itex"), "alt": r.get("alt") or {}, "vars": vars_snapshot()}
+    return res
+
+
 def api_eval(data):
     err = not_ready()
     if err:
         return {"kind": "err", "msg": err, "extra": [], "vars": []}
     e = ENGINE
-    e.deg = bool(data.get("deg", True))
-    e.decimal_comma = bool(data.get("dec", True))
-    e.digits = max(4, min(120, int(data.get("digits", 15))))
-    box = {}
-
-    def work():
-        try:
-            box["r"] = e.evaluate(str(data.get("text", "")))
-        except Exception as ex:
-            box["r"] = {"kind": "err", "msg": str(ex)}
-    t = threading.Thread(target=work, daemon=True)
-    t.start()
-    t.join(60)
-    r = box.get("r") or {"kind": "err", "msg": "Zeitüberschreitung (60 s) – die Berechnung ist zu aufwendig."}
-    res = {"kind": r["kind"], "input": r.get("input", ""), "main": r.get("main", ""),
-           "extra": [[a, b] for a, b in r.get("extra", [])], "msg": r.get("msg", ""),
-           "tex": r.get("tex"), "itex": r.get("itex"), "vars": vars_snapshot()}
+    apply_settings(e, data)
+    r = run_engine(lambda: e.evaluate(str(data.get("text", ""))))
+    res = eval_response(r)
     if r["kind"] == "assign":
         save_defs()
     return res
+
+
+def api_calcvars(data):
+    err = not_ready()
+    if err:
+        return {"vars": [], "msg": err}
+    try:
+        apply_settings(ENGINE, data)
+        return {"vars": ENGINE.calc_vars(str(data.get("text", "")))}
+    except Exception as ex:
+        return {"vars": [], "msg": str(ex)}
+
+
+def api_calc(data):
+    err = not_ready()
+    if err:
+        return {"kind": "err", "msg": err, "extra": [], "vars": []}
+    e = ENGINE
+    apply_settings(e, data)
+    return eval_response(run_engine(lambda: e.evaluate_with(str(data.get("text", "")), data.get("values", {}))))
+
+
+def api_sheet(data):
+    err = not_ready()
+    if err:
+        return {"error": err}
+    e = ENGINE
+    apply_settings(e, data)
+    r = run_engine(lambda: e.sheet_eval(data.get("cells", {})), 45)
+    return {"cells": r} if not (isinstance(r, dict) and r.get("kind") == "err") else {"error": r.get("msg")}
+
+
+def api_generic(fn_name):
+    def api(data):
+        err = not_ready()
+        if err:
+            return {"error": err}
+        e = ENGINE
+        apply_settings(e, data)
+        r = run_engine(lambda: getattr(e, fn_name)(data), 45)
+        return r if not (isinstance(r, dict) and r.get("kind") == "err") else {"error": r.get("msg")}
+    return api
 
 
 def api_preview(data):
@@ -446,6 +506,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 out = api_eval(data)
             elif self.path == "/api/preview":
                 out = api_preview(data)
+            elif self.path == "/api/calcvars":
+                out = api_calcvars(data)
+            elif self.path == "/api/calc":
+                out = api_calc(data)
+            elif self.path == "/api/stat":
+                out = api_generic("stat_analyze")(data)
+            elif self.path == "/api/table":
+                out = api_generic("table_eval")(data)
+            elif self.path == "/api/sheet":
+                out = api_sheet(data)
             elif self.path == "/api/gparse":
                 out = api_gparse(data)
             else:
@@ -794,6 +864,18 @@ body[data-view=calc] main{overflow:hidden}
  #preview{height:46px}
 }
 @media (orientation:portrait) and (max-height:640px){#preview{display:none!important}}
+
+/* ===== Natürlicher Formel-Editor ===== */
+.mfbox{flex:1;min-width:0;height:clamp(64px,11vh,92px);display:flex;background:var(--inbg);color:var(--text);border:1.5px solid var(--line2);border-radius:12px;padding:4px 10px;overflow:auto;font-size:26px;cursor:text;-webkit-user-select:none;user-select:none;scrollbar-width:thin}
+.mfbox>.mfield{margin:auto 0;white-space:nowrap}
+.mfbox .mcur{display:inline-block;width:0;height:1.15em;border-left:2px solid var(--line);margin:0 1px;vertical-align:text-bottom;animation:mfblink 1.05s steps(1) infinite}
+@keyframes mfblink{50%{opacity:0}}
+.mfbox .slot.empty{display:inline-block;min-width:.55em;min-height:.9em;border:1.5px dashed var(--dim);border-radius:3px;opacity:.8;vertical-align:middle}
+.mfbox.empty .mfield::after{content:"Rechnung eingeben …";color:var(--dim);font:italic 15px system-ui;margin-left:4px}
+.mfin{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none}
+.kb.on{background:linear-gradient(135deg,var(--kacc),var(--kacc2));color:var(--kaccfg)}
+@media (orientation:portrait) and (max-height:700px){.mfbox{height:58px;font-size:22px}}
+@media (orientation:landscape) and (min-width:520px){.mfbox{height:clamp(56px,18vh,84px)}}
 </style>
 </head>
 <body>
@@ -815,9 +897,9 @@ body[data-view=calc] main{overflow:hidden}
 <main>
  <section class="view on" id="v-calc">
   <div class="frame pattern dsp"><div class="inner">
-   <div class="irow"><span class="prompt">›</span><input id="inp" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="none" placeholder="Rechnung eingeben …">
+   <div class="irow"><div id="mf" class="mfbox empty" aria-label="Rechnung eingeben"></div>
    <button class="kb" id="kbBtn" aria-label="Systemtastatur">⌨</button></div>
-   <div id="preview" class="empty"></div>
+   <input id="mfin" class="mfin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
    <div id="status"></div>
    <div id="result"></div>
    <div class="actions"><button class="btn" id="copyBtn">Kopieren</button><button class="btn" id="useBtn">↥ Übernehmen</button><button class="btn del" id="clrBtn">Löschen</button></div>
@@ -893,7 +975,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const st = Object.assign({deg:true,dec:true,digits:15,dark:false,haptic:true}, JSON.parse(localStorage.getItem('qm_set')||'{}'));
 let hist = JSON.parse(localStorage.getItem('qm_hist')||'[]'), lastText = '', busy = false, vars = [];
 const saveSet = () => localStorage.setItem('qm_set', JSON.stringify(st));
-const inp = $('#inp');
 const buzz = (n=6) => { if (st.haptic && navigator.vibrate) try { navigator.vibrate(n); } catch(e){} };
 const SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
@@ -943,15 +1024,411 @@ function go(v){
 }
 navBtns.forEach(b => b.onclick = () => { go(b.dataset.v); buzz(); });
 
+/*MF-BEGIN*/
+/* ===== Natürlicher Formel-Editor (wie Casio „MathI“): Baum aus Zeilen (Row) und Knoten (Node) ===== */
+let _rid = 0;
+const NDEF = {frac:2, sqrt:2, sup:1, sub:1, abs:1, int:4, sum:3, prod:3, lim:3, der:2, log:2};
+const newRow = (owner, slot) => ({items:[], owner:owner || null, slot:slot || 0, id:++_rid});
+function mkNode(t, a){
+  const node = {t, a:a || {}, s:[], id:++_rid, row:null};
+  const n = t === 'mat' ? node.a.r * node.a.c : NDEF[t];
+  for (let i = 0; i < n; i++) node.s.push(newRow(node, i));
+  return node;
+}
+const mkChar = c => ({t:'c', v:c});
+function rowPut(row, idx, it){ row.items.splice(idx, 0, it); if (it.t !== 'c') it.row = row; }
+function fillRow(row, text){ for (const c of text) rowPut(row, row.items.length, mkChar(c)); return row; }
+function relink(row){
+  row.items.forEach(it => { if (it.t !== 'c'){ it.row = row; it.s.forEach((r, i) => { r.owner = it; r.slot = i; relink(r); }); } });
+  return row;
+}
+function edNew(){ const root = newRow(null, 0); return {root, cur:{row:root, idx:0}, done:false}; }
+const isNode = it => it && it.t !== 'c';
+const slotOrder = node => node.s;                  // Lese-/Cursor-Reihenfolge der Felder
+function indexOfItem(it){ return it.row.items.indexOf(it); }
+
+/* ---- Cursor-Bewegung ---- */
+function edRight(ed){
+  const {row, idx} = ed.cur;
+  if (idx < row.items.length){
+    const it = row.items[idx];
+    if (isNode(it) && it.s.length){ ed.cur = {row:it.s[0], idx:0}; return; }
+    ed.cur.idx++; return;
+  }
+  const o = row.owner; if (!o) return;
+  if (row.slot + 1 < o.s.length) ed.cur = {row:o.s[row.slot + 1], idx:0};
+  else ed.cur = {row:o.row, idx:indexOfItem(o) + 1};
+}
+function edLeft(ed){
+  const {row, idx} = ed.cur;
+  if (idx > 0){
+    const it = row.items[idx - 1];
+    if (isNode(it) && it.s.length){ const r = it.s[it.s.length - 1]; ed.cur = {row:r, idx:r.items.length}; return; }
+    ed.cur.idx--; return;
+  }
+  const o = row.owner; if (!o) return;
+  if (row.slot > 0){ const r = o.s[row.slot - 1]; ed.cur = {row:r, idx:r.items.length}; }
+  else ed.cur = {row:o.row, idx:indexOfItem(o)};
+}
+/* vertikale Nachbarn je Knotenart: Feld -> [oben, unten] */
+const VERT = {frac:{0:[null, 1], 1:[0, null]}, int:{2:[1, 0], 1:[null, 2], 0:[2, null]}, sum:{2:[1, 0], 1:[null, 2], 0:[2, null]},
+  prod:{2:[1, 0], 1:[null, 2], 0:[2, null]}, lim:{2:[null, 0], 0:[2, null]}, der:{0:[null, 1], 1:[0, null]}, sqrt:{1:[null, 0], 0:[1, null]}};
+function edVert(ed, dir){          // dir: -1 = hoch, +1 = runter
+  let row = ed.cur.row, idx = ed.cur.idx;
+  while (row.owner){
+    const o = row.owner;
+    if (o.t === 'mat'){
+      const c = o.a.c, r = Math.floor(row.slot / c), col = row.slot % c, nr = r + dir;
+      if (nr >= 0 && nr < o.a.r){ const t = o.s[nr * c + col]; ed.cur = {row:t, idx:Math.min(idx, t.items.length)}; return; }
+    } else {
+      const m = VERT[o.t] && VERT[o.t][row.slot];
+      const to = m ? m[dir < 0 ? 0 : 1] : null;
+      if (to !== null && to !== undefined && !(o.t === 'sqrt' && !o.a.idx)){ const t = o.s[to]; ed.cur = {row:t, idx:Math.min(idx, t.items.length)}; return; }
+    }
+    idx = indexOfItem(o); row = o.row;
+  }
+}
+/* ---- Einfügen ---- */
+function edBeforeInsert(ed, kind){   // Casio-Verhalten: nach „=“ beginnt eine neue Rechnung (Operatoren verwenden Ans)
+  if (!ed.done) return;
+  ed.done = false;
+  const op = kind === 'op';
+  ed.root.items.length = 0; ed.cur = {row:ed.root, idx:0};
+  if (op) fillRow(ed.root, 'ans'), ed.cur.idx = 3;
+}
+function edInsertChar(ed, c, kind){
+  const isOp = kind || (/[+\-−×÷*]/.test(c) ? 'op' : 'ch');
+  edBeforeInsert(ed, isOp);
+  rowPut(ed.cur.row, ed.cur.idx, mkChar(c)); ed.cur.idx++;
+}
+function edInsertText(ed, text){      // „¦“ = Cursor-Position, „□“ wird ignoriert
+  let caret = -1, k = 0;
+  const chars = [...text.replace(/□/g, '')];
+  edBeforeInsert(ed, /^[+\-−×÷*^]/.test(text) ? 'op' : 'ch');
+  const row = ed.cur.row, start = ed.cur.idx;
+  for (const c of chars){ if (c === '¦'){ caret = k; continue; } rowPut(row, start + k, mkChar(c)); k++; }
+  ed.cur.idx = start + (caret >= 0 ? caret : k);
+}
+function edInsertNode(ed, node, enter, kind){
+  edBeforeInsert(ed, kind || 'ch');
+  const {row, idx} = ed.cur;
+  rowPut(row, idx, node);
+  if (enter === null || enter === undefined) ed.cur = {row, idx:idx + 1};
+  else { const r = node.s[enter]; ed.cur = {row:r, idx:r.items.length}; }
+  return node;
+}
+/* linker Operand für Bruch / Hochzahl: Zahl, Name, Klammer-Gruppe (mit Funktionsname), Hochzahl-Ketten oder ein Knoten */
+function operandStart(row, idx){
+  const it = row.items; let j = idx;
+  const isCh = (k, re) => it[k] && it[k].t === 'c' && re.test(it[k].v);
+  if (j > 0 && (it[j - 1].t === 'sup' || it[j - 1].t === 'sub')){ while (j > 0 && (it[j - 1].t === 'sup' || it[j - 1].t === 'sub')) j--; }
+  if (j > 0 && isNode(it[j - 1]) && it[j - 1].t !== 'sup' && it[j - 1].t !== 'sub') return j - 1;
+  if (j > 0 && isCh(j - 1, /^\)$/)){
+    let d = 0, k = j - 1;
+    for (; k >= 0; k--){ if (isCh(k, /^\)$/)) d++; else if (isCh(k, /^\($/)){ d--; if (d === 0) break; } }
+    if (k < 0) return j;
+    j = k; while (j > 0 && isCh(j - 1, /^[A-Za-zα-ωΑ-Ω]$/)) j--;
+    return j;
+  }
+  const start = j;
+  while (j > 0 && isCh(j - 1, /^[0-9.,A-Za-zα-ωΑ-Ωπ_!]$/)) j--;
+  return j === start && start === idx ? idx : j;
+}
+function edFrac(ed){
+  edBeforeInsert(ed, 'op');
+  const {row, idx} = ed.cur, s = operandStart(row, idx), taken = row.items.splice(s, idx - s);
+  const node = mkNode('frac');
+  if (taken.length > 2 && taken[0].t === 'c' && taken[0].v === '(' && taken[taken.length - 1].t === 'c' && taken[taken.length - 1].v === ')'){
+    let d = 0, ok = true; for (let k = 0; k < taken.length; k++){ const x = taken[k]; if (x.t === 'c' && x.v === '(') d++; else if (x.t === 'c' && x.v === ')'){ d--; if (d === 0 && k < taken.length - 1){ ok = false; break; } } }
+    if (ok){ taken.pop(); taken.shift(); }
+  }
+  taken.forEach(x => rowPut(node.s[0], node.s[0].items.length, x));
+  rowPut(row, s, node);
+  const den = node.s[1]; ed.cur = {row:den, idx:0};
+  if (!taken.length) ed.cur = {row:node.s[0], idx:0};
+}
+function edSup(ed, text){            // x² : feste Hochzahl, Cursor dahinter;  xʸ : leere Hochzahl, Cursor darin
+  edBeforeInsert(ed, 'op');
+  const node = mkNode('sup'); if (text) fillRow(node.s[0], text);
+  rowPut(ed.cur.row, ed.cur.idx, node);
+  if (text) ed.cur = {row:ed.cur.row, idx:ed.cur.idx + 1}; else ed.cur = {row:node.s[0], idx:0};
+}
+function edSub(ed){ edBeforeInsert(ed, 'op'); const node = mkNode('sub'); rowPut(ed.cur.row, ed.cur.idx, node); ed.cur = {row:node.s[0], idx:0}; }
+function edStruct(ed, kind){
+  let node;
+  switch (kind){
+    case 'sqrt': node = mkNode('sqrt'); return edInsertNode(ed, node, 0);
+    case 'cbrt': node = mkNode('sqrt', {idx:true}); fillRow(node.s[1], '3'); return edInsertNode(ed, node, 0);
+    case 'rootn': node = mkNode('sqrt', {idx:true}); return edInsertNode(ed, node, 1);
+    case 'abs': return edInsertNode(ed, mkNode('abs'), 0);
+    case 'int': return edInsertNode(ed, mkNode('int', {lim:false}), 2) && (fillRow(ed.cur.row.owner.s[3], 'x'), ed.cur);
+    case 'intd': node = mkNode('int', {lim:true}); fillRow(node.s[3], 'x'); return edInsertNode(ed, node, 2);
+    case 'sum': node = mkNode('sum'); fillRow(node.s[0], 'k=1'); return edInsertNode(ed, node, 1);
+    case 'prod': node = mkNode('prod'); fillRow(node.s[0], 'k=1'); return edInsertNode(ed, node, 1);
+    case 'lim': node = mkNode('lim'); fillRow(node.s[0], 'x'); return edInsertNode(ed, node, 1);
+    case 'der': node = mkNode('der', {n:1}); fillRow(node.s[0], 'x'); return edInsertNode(ed, node, 1);
+    case 'der2': node = mkNode('der', {n:2}); fillRow(node.s[0], 'x'); return edInsertNode(ed, node, 1);
+    case 'pder': node = mkNode('der', {n:1, p:true}); fillRow(node.s[0], 'x'); return edInsertNode(ed, node, 1);
+    case 'logb': return edInsertNode(ed, mkNode('log'), 0);
+    default: {
+      const m = /^mat(\d)x(\d)$/.exec(kind);
+      if (m){ node = mkNode('mat', {r:+m[1], c:+m[2]}); return edInsertNode(ed, node, 0); }
+    }
+  }
+}
+function edMatGrow(ed, what){          // Zeile / Spalte hinzufügen (Cursor muss in einer Matrix stehen)
+  let row = ed.cur.row; while (row && !(row.owner && row.owner.t === 'mat')) row = row.owner ? row.owner.row : null;
+  if (!row) return false;
+  const m = row.owner, old = m.s.slice(), r0 = m.a.r, c0 = m.a.c;
+  if (what === 'row') m.a.r++; else m.a.c++;
+  const ns = [];
+  for (let r = 0; r < m.a.r; r++) for (let c = 0; c < m.a.c; c++) ns.push(r < r0 && c < c0 ? old[r * c0 + c] : newRow(m, 0));
+  m.s = ns; relink(ed.root); return true;
+}
+/* ---- Löschen ---- */
+function nodeEmpty(n){ return n.s.every(r => r.items.length === 0); }
+function edBackspace(ed){
+  ed.done = false;
+  const {row, idx} = ed.cur;
+  if (idx > 0){
+    const it = row.items[idx - 1];
+    if (it.t === 'c'){ row.items.splice(idx - 1, 1); ed.cur.idx--; return; }
+    if (nodeEmpty(it) || it.t === 'sup' || it.t === 'sub' && nodeEmpty(it)){ row.items.splice(idx - 1, 1); ed.cur.idx--; return; }
+    edLeft(ed); return;
+  }
+  const o = row.owner; if (!o) return;
+  if (nodeEmpty(o)){ const pos = indexOfItem(o); o.row.items.splice(pos, 1); ed.cur = {row:o.row, idx:pos}; }
+  else edLeft(ed);
+}
+function edClear(ed){ ed.root.items.length = 0; ed.cur = {row:ed.root, idx:0}; ed.done = false; }
+/* Eingabe von der System-Tastatur: ^ / _ erzeugen Strukturen wie bei MathQuill */
+function edType(ed, c){
+  if (c === '^') return edSup(ed, null);
+  if (c === '/') return edFrac(ed);
+  if (c === '_') return edSub(ed);
+  if (c === '*') return edInsertChar(ed, '×');
+  edInsertChar(ed, c);
+}
+
+/* ---- Leere Pflichtfelder prüfen ---- */
+function edFirstEmpty(row){
+  for (const it of row.items){
+    if (!isNode(it)) continue;
+    for (let i = 0; i < it.s.length; i++){
+      const optional = (it.t === 'sqrt' && i === 1 && !it.a.idx) || (it.t === 'int' && i < 2 && !it.a.lim);
+      if (optional) continue;
+      if (it.s[i].items.length === 0) return it.s[i];
+      const r = edFirstEmpty(it.s[i]); if (r) return r;
+    }
+  }
+  return null;
+}
+
+/* ---- Baum -> Rechner-Syntax ---- */
+function serRow(row){
+  let out = '';
+  for (const it of row.items){
+    if (it.t === 'c'){ out += it.v === '−' ? '-' : it.v; continue; }
+    const S = it.s.map(serRow);
+    switch (it.t){
+      case 'frac': out += '((' + S[0] + ')/(' + S[1] + '))'; break;
+      case 'sqrt': out += it.a.idx ? 'wurzel((' + S[0] + ');(' + S[1] + '))' : '√(' + S[0] + ')'; break;
+      case 'sup': out += '^(' + S[0] + ')'; break;
+      case 'sub': out += '_{' + S[0] + '}'; break;
+      case 'abs': out += 'betrag(' + S[0] + ')'; break;
+      case 'int': out += '(∫' + (it.a.lim ? '_{(' + S[0] + ')}^{(' + S[1] + ')}' : '') + ' (' + S[2] + ') d' + (S[3] || 'x') + ')'; break;
+      case 'sum': out += '(∑_{' + S[0] + '}^{(' + S[1] + ')} (' + S[2] + '))'; break;
+      case 'prod': out += '(∏_{' + S[0] + '}^{(' + S[1] + ')} (' + S[2] + '))'; break;
+      case 'lim': out += '(lim_{' + S[0] + '→' + S[1] + '} (' + S[2] + '))'; break;
+      case 'der': { const v = S[0] || 'x', d = it.a.p ? '∂' : 'd'; out += '(' + d + (it.a.n > 1 ? '^' + it.a.n : '') + '/' + d + v + (it.a.n > 1 ? '^' + it.a.n : '') + ' (' + S[1] + '))'; break; }
+      case 'log': out += 'log((' + S[1] + ');(' + S[0] + '))'; break;
+      case 'mat': { const c = it.a.c, rows = []; for (let r = 0; r < it.a.r; r++){ const cells = []; for (let k = 0; k < c; k++) cells.push('(' + S[r * c + k] + ')'); rows.push('[' + cells.join(';') + ']'); } out += 'matrix([' + rows.join(';') + '])'; break; }
+    }
+  }
+  return out;
+}
+function edSerialize(ed){
+  let t = serRow(ed.root), o = 0;
+  for (const c of t){ if (c === '(') o++; else if (c === ')') o--; }
+  return t + ')'.repeat(Math.max(0, o));
+}
+/* ---- JSON für den Verlauf ---- */
+function rowToJSON(row){ return row.items.map(it => it.t === 'c' ? it.v : {t:it.t, a:it.a, s:it.s.map(rowToJSON)}); }
+function rowFromJSON(arr, owner, slot){
+  const row = newRow(owner, slot);
+  arr.forEach(x => { if (typeof x === 'string') rowPut(row, row.items.length, mkChar(x));
+    else { const n = {t:x.t, a:x.a || {}, s:[], id:++_rid, row:null}; n.s = x.s.map((r, i) => rowFromJSON(r, n, i)); rowPut(row, row.items.length, n); } });
+  return row;
+}
+function edToJSON(ed){ return rowToJSON(ed.root); }
+function edLoadJSON(ed, arr){ ed.root = rowFromJSON(arr, null, 0); relink(ed.root); ed.cur = {row:ed.root, idx:ed.root.items.length}; ed.done = false; }
+
+/* ---- Text -> Baum (für Beispiele, Hilfe, „Aus Rechner“) ---- */
+function findMatch(src, i){ let d = 0; for (let j = i; j < src.length; j++){ const c = src[j]; if (c === '(' || c === '[' || c === '{') d++; else if (c === ')' || c === ']' || c === '}'){ d--; if (d === 0) return j; } } return -1; }
+const SUPMAP = {'⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9','⁺':'+','⁻':'-','ⁿ':'n'};
+const SUBMAP = {'₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9'};
+function edParse(text){
+  let src = text.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ]+/g, m => '^{' + [...m].map(c => SUPMAP[c]).join('') + '}').replace(/[₀₁₂₃₄₅₆₇₈₉]+/g, m => '_{' + [...m].map(c => SUBMAP[c]).join('') + '}');
+  const ed = edNew();
+  const sub = s => { const r = parseRow(s); return r; };
+  function parseRow(s){
+    const row = newRow(); let i = 0;
+    const rest = () => s.slice(i);
+    const operandAt = (k) => {              // Operand rechts ab Position k -> [Row, Ende]
+      if (s[k] === '(') { const m = findMatch(s, k); if (m > 0) return [parseRow(s.slice(k + 1, m)), m + 1]; }
+      let m = /^(√\(|wurzel\(|[A-Za-zα-ωπ_]+\(|)/.exec(s.slice(k)); let j = k;
+      if (m && m[0]){ const open = k + m[0].length - 1, c = findMatch(s, open); if (c > 0) return [parseRow(s.slice(k, c + 1)), c + 1]; }
+      m = /^(\d+[.,]?\d*!?|[A-Za-zα-ωπ]\w*!?|√\w+)/.exec(s.slice(k)); if (m) return [parseRow(m[0]), k + m[0].length];
+      return [newRow(), k];
+    };
+    const termEnd = (k) => { let d = 0, j = k; for (; j < s.length; j++){ const c = s[j]; if ('([{'.includes(c)) d++; else if (')]}'.includes(c)){ if (d === 0) break; d--; } else if (d === 0 && '+-,;=<>'.includes(c) && j > k && !'^*/(+-'.includes(s[j - 1]) ) break; } return j; };
+    const scripts = (k) => { let lo = null, hi = null; for (;;){ if (s[k] === '_' || s[k] === '^'){ const kind = s[k]; let val, e;
+        if (s[k + 1] === '{'){ e = findMatch(s, k + 1); val = s.slice(k + 2, e); e++; } else { const m = /^[-\w.πα-ω]+/.exec(s.slice(k + 1)); if (!m) break; val = m[0]; e = k + 1 + m[0].length; }
+        if (kind === '_') lo = val; else hi = val; k = e; } else break; } return [lo, hi, k]; };
+    while (i < s.length){
+      const c = s[i];
+      if (c === '∫'){
+        let [lo, hi, k] = scripts(i + 1);
+        let d = 0, pos = -1, v = 'x';
+        for (let j = k; j < s.length; j++){ const ch = s[j]; if ('([{'.includes(ch)) d++; else if (')]}'.includes(ch)) d--; else if (d === 0 && ch === 'd' && /^d[A-Za-zα-ω](?![\w])/.test(s.slice(j)) && j > k && s[j - 1] !== '/' && !/[A-Za-z_]/.test(s[j - 1])){ pos = j; v = s[j + 1]; break; } }
+        if (pos < 0) pos = s.length;
+        const n = mkNode('int', {lim: lo !== null}); let body = s.slice(k, pos).trim();
+        if (body[0] === '(' && findMatch(body, 0) === body.length - 1) body = body.slice(1, -1);
+        n.s[2] = parseRow(body); n.s[3] = fillRow(newRow(), v);
+        if (lo !== null){ n.s[0] = parseRow(lo.replace(/^\((.*)\)$/, '$1')); n.s[1] = parseRow((hi || '').replace(/^\((.*)\)$/, '$1')); }
+        rowPut(row, row.items.length, n); i = pos < s.length ? pos + 2 : s.length; continue;
+      }
+      if (c === '∑' || c === '∏'){
+        const [lo, hi, k] = scripts(i + 1), e = termEnd(k), n = mkNode(c === '∑' ? 'sum' : 'prod');
+        let body = s.slice(k, e).trim(); if (body[0] === '(' && findMatch(body, 0) === body.length - 1) body = body.slice(1, -1);
+        n.s[0] = parseRow(lo || 'k=1'); n.s[1] = parseRow((hi || '').replace(/^\((.*)\)$/, '$1')); n.s[2] = parseRow(body); rowPut(row, row.items.length, n); i = e; continue;
+      }
+      if (rest().startsWith('lim_')){
+        const [lo, , k] = scripts(i + 3), e = termEnd(k), n = mkNode('lim'); const parts = (lo || 'x→').split(/→|->/);
+        let body = s.slice(k, e).trim(); if (body[0] === '(' && findMatch(body, 0) === body.length - 1) body = body.slice(1, -1);
+        n.s[0] = parseRow(parts[0]); n.s[1] = parseRow(parts[1] || ''); n.s[2] = parseRow(body); rowPut(row, row.items.length, n); i = e; continue;
+      }
+      let m = /^([d∂])(?:\^\{?(\d)\}?)?\/[d∂]([A-Za-zα-ω])(?:\^\{?\d\}?)?/.exec(rest());
+      if (m && (i === 0 || !/[A-Za-z0-9_]/.test(s[i - 1]))){
+        const k = i + m[0].length, e = termEnd(k), n = mkNode('der', {n:+(m[2] || 1), p:m[1] === '∂'});
+        let body = s.slice(k, e).trim(); if (body[0] === '(' && findMatch(body, 0) === body.length - 1) body = body.slice(1, -1);
+        n.s[0] = fillRow(newRow(), m[3]); n.s[1] = parseRow(body); rowPut(row, row.items.length, n); i = e; continue;
+      }
+      if (c === '√' || c === '∛'){
+        const [r, e] = operandAt(i + 1), n = mkNode('sqrt', c === '∛' ? {idx:true} : {}); n.s[0] = r; if (c === '∛') fillRow(n.s[1], '3');
+        rowPut(row, row.items.length, n); i = e; continue;
+      }
+      m = /^(wurzel|betrag|log)\(/.exec(rest());
+      if (m){ const open = i + m[0].length - 1, cl = findMatch(s, open);
+        if (cl > 0){ const args = splitArgs(s.slice(open + 1, cl));
+          if (m[1] === 'betrag'){ const n = mkNode('abs'); n.s[0] = parseRow(args[0]); rowPut(row, row.items.length, n); i = cl + 1; continue; }
+          if (m[1] === 'wurzel'){ const n = mkNode('sqrt', args[1] ? {idx:true} : {}); n.s[0] = parseRow(args[0]); if (args[1]) n.s[1] = parseRow(args[1]); rowPut(row, row.items.length, n); i = cl + 1; continue; }
+          if (m[1] === 'log' && args.length === 2){ const n = mkNode('log'); n.s[0] = parseRow(args[1]); n.s[1] = parseRow(args[0]); rowPut(row, row.items.length, n); i = cl + 1; continue; } } }
+      if (c === '|'){ const e = s.indexOf('|', i + 1); if (e > 0){ const n = mkNode('abs'); n.s[0] = parseRow(s.slice(i + 1, e)); rowPut(row, row.items.length, n); i = e + 1; continue; } }
+      if (c === '^' || c === '_'){
+        let val, e;
+        if (s[i + 1] === '{'){ e = findMatch(s, i + 1); val = s.slice(i + 2, e); e++; }
+        else if (s[i + 1] === '('){ e = findMatch(s, i + 1); val = s.slice(i + 2, e); e++; }
+        else { const mm = /^-?[\w.πα-ω]+/.exec(s.slice(i + 1)); if (mm){ val = mm[0]; e = i + 1 + mm[0].length; } }
+        if (val !== undefined){ const n = mkNode(c === '^' ? 'sup' : 'sub'); n.s[0] = parseRow(val); rowPut(row, row.items.length, n); i = e; continue; }
+      }
+      if (c === '/'){
+        const st = operandStart(row, row.items.length), [den, e] = operandAt(i + 1);
+        if (den.items.length && row.items.length - st > 0 || den.items.length){
+          const n = mkNode('frac'), taken = row.items.splice(st, row.items.length - st);
+          let numRow = n.s[0]; taken.forEach(x => rowPut(numRow, numRow.items.length, x));
+          if (taken.length === 1 && taken[0].t === 'c' && taken[0].v === ')'){ /* unvollständig */ }
+          unwrapParens(numRow); n.s[1] = den; relinkOne(n); rowPut(row, row.items.length, n); i = e; continue;
+        }
+      }
+      rowPut(row, row.items.length, mkChar(c === '*' ? '×' : c === '-' ? '−' : c)); i++;
+    }
+    return row;
+  }
+  function splitArgs(t){ const out = []; let d = 0, cur = ''; for (const c of t){ if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) d--; if ((c === ';' || c === ',') && d === 0){ out.push(cur); cur = ''; } else cur += c; } out.push(cur); return out; }
+  function unwrapParens(row){ const it = row.items; if (it.length >= 2 && it[0].t === 'c' && it[0].v === '(' && it[it.length - 1].t === 'c' && it[it.length - 1].v === ')'){ let d = 0, ok = true; for (let k = 0; k < it.length; k++){ if (it[k].t === 'c' && it[k].v === '(') d++; else if (it[k].t === 'c' && it[k].v === ')'){ d--; if (d === 0 && k < it.length - 1){ ok = false; break; } } } if (ok){ it.pop(); it.shift(); } } }
+  function relinkOne(n){ n.s.forEach((r, i) => { r.owner = n; r.slot = i; }); }
+  const r = parseRow(src); ed.root = r; relink(ed.root); ed.cur = {row:ed.root, idx:ed.root.items.length};
+  /* äußere Klammern um genau einen Bruch/Integral/Summe… entfernen (stammen aus der Serialisierung) */
+  (function unwrap(row){ const it = row.items; for (let k = 0; k + 2 < it.length + 0; k++){} for (let k = 0; k < it.length; k++){ if (it[k].t === 'c' && it[k].v === '(' && it[k + 1] && isNode(it[k + 1]) && it[k + 2] && it[k + 2].t === 'c' && it[k + 2].v === ')' && ['frac', 'int', 'sum', 'prod', 'lim', 'der'].includes(it[k + 1].t)){ it.splice(k + 2, 1); it.splice(k, 1); } } it.forEach(x => { if (isNode(x)) x.s.forEach(unwrap); }); })(ed.root);
+  relink(ed.root);
+  return ed;
+}
+function edFromText(text){ return edParse(text); }
+
+/* ---- Darstellung (HTML) ---- */
+const FUNC_RE = /(arcsin|arccos|arctan|asinh|acosh|atanh|sinh|cosh|tanh|asin|acos|atan|sin|cos|tan|cot|sec|csc|log|ln|lg|ld|exp|ggT|kgV|abs|max|min|det|inv|rang|spur)/g;
+function upMask(row){
+  const chars = row.items.map(it => it.t === 'c' ? it.v : '\u0000'), str = chars.join(''), mask = new Array(chars.length).fill(false);
+  let m; FUNC_RE.lastIndex = 0;
+  while ((m = FUNC_RE.exec(str))) for (let k = m.index; k < m.index + m[0].length; k++) mask[k] = true;
+  return mask;
+}
+const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function edHTML(ed, opts){
+  opts = opts || {}; const map = new Map(); ed.rowMap = map;
+  const cur = ed.cur, showCur = opts.cursor !== false;
+  const slot = (row, cls) => '<span class="slot' + (row.items.length ? '' : ' empty') + (cls ? ' ' + cls : '') + '" data-r="' + row.id + '">' + rowH(row) + '</span>';
+  function rowH(row){
+    map.set(row.id, row); const mask = upMask(row); let h = '', prev = 'none';
+    for (let i = 0; i <= row.items.length; i++){
+      if (showCur && cur.row === row && cur.idx === i) h += '<span class="mcur"></span>';
+      if (i === row.items.length) break;
+      const it = row.items[i], at = ' data-r="' + row.id + '" data-i="' + i + '"';
+      if (it.t === 'c'){
+        const v = it.v;
+        if (/[A-Za-zα-ωΑ-Ω]/.test(v)) h += '<span class="mch' + (mask[i] ? ' mr' : ' mv') + '"' + at + '>' + (mask[i] ? v : '<i>' + v + '</i>') + '</span>';
+        else if (/[+\-−×÷=<>≤≥≠]/.test(v)){ const un = (v === '−' || v === '-' || v === '+') && (prev === 'none' || prev === 'op' || prev === 'open'); h += '<span class="mch ' + (un ? 'mu' : 'mo') + '"' + at + '>' + escH(v === '-' ? '−' : v) + '</span>'; }
+        else h += '<span class="mch"' + at + '>' + escH(v === ';' ? ';' : v) + '</span>';
+        prev = /[+\-−×÷=<>≤≥≠]/.test(v) ? 'op' : (v === '(' || v === '[') ? 'open' : 'val';
+        continue;
+      }
+      const S = it.s, sl = (k, c) => slot(S[k], c);
+      let n;
+      switch (it.t){
+        case 'frac': n = '<span class="mf"' + at + '><span class="mfn">' + sl(0) + '</span><span class="mfd">' + sl(1) + '</span></span>'; break;
+        case 'sqrt': n = '<span class="msq"' + at + '>' + (it.a.idx ? '<span class="msi">' + sl(1) + '</span>' : '') + '<svg class="msr" viewBox="0 0 12 20" preserveAspectRatio="none"><path d="M.5 12L2.8 10.5L5.5 18.5L11.5 .8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><span class="msb">' + sl(0) + '</span></span>'; break;
+        case 'sup': n = '<span class="msp' + (/class="(mf|msq|mp)[ "]/.test('') ? ' big' : '') + '"' + at + '>' + sl(0) + '</span>'; break;
+        case 'sub': n = '<span class="msbn"' + at + '>' + sl(0) + '</span>'; break;
+        case 'abs': n = '<span class="mp"' + at + '>' + texDl('|') + '<span class="mpc">' + sl(0) + '</span>' + texDl('|') + '</span>'; break;
+        case 'int': n = '<span class="mint"' + at + '><span class="mi">∫</span>' + (it.a.lim ? '<span class="mis"><span>' + sl(1) + '</span><span>' + sl(0) + '</span></span>' : '') + '</span>' + sl(2) + '<span class="mt">&thinsp;d</span>' + sl(3); break;
+        case 'sum': case 'prod': n = '<span class="mbig"' + at + '><span class="mup">' + sl(1) + '</span><span class="mop">' + (it.t === 'sum' ? '∑' : '∏') + '</span><span class="mdn">' + sl(0) + '</span></span>' + sl(2); break;
+        case 'lim': n = '<span class="mbig"' + at + '><span class="mop mr" style="font-size:1.1em">lim</span><span class="mdn">' + sl(0) + '→' + sl(1) + '</span></span>' + sl(2); break;
+        case 'der': n = '<span class="mf"' + at + '><span class="mfn mr">' + (it.a.p ? '∂' : 'd') + (it.a.n > 1 ? '<span class="msp">' + it.a.n + '</span>' : '') + '</span><span class="mfd mr">' + (it.a.p ? '∂' : 'd') + sl(0) + (it.a.n > 1 ? '<span class="msp">' + it.a.n + '</span>' : '') + '</span></span>' + sl(1); break;
+        case 'log': n = '<span class="mr"' + at + '>log</span><span class="msbn">' + sl(0) + '</span>(' + sl(1) + ')'; break;
+        case 'mat': { let t = '<table class="mtb">'; for (let r = 0; r < it.a.r; r++){ t += '<tr>'; for (let c = 0; c < it.a.c; c++) t += '<td>' + sl(r * it.a.c + c) + '</td>'; t += '</tr>'; } t += '</table>'; n = '<span class="mp"' + at + '>' + texDl('[') + '<span class="mpc">' + t + '</span>' + texDl(']') + '</span>'; break; }
+      }
+      h += n; prev = 'val';
+    }
+    return h;
+  }
+  return '<span class="tex mfield">' + rowH(ed.root) + '</span>';
+}
+function texDl(ch){ const d = ({'|':'M5 0V40','[':'M8 1H2.5V39H8',']':'M2 1H7.5V39H2'})[ch]; return '<svg class="dl' + (ch === '|' ? ' thin' : '') + '" viewBox="0 0 10 40" preserveAspectRatio="none"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>'; }
+/* Klick/Tipp auf die Darstellung -> Cursor setzen */
+function edHit(ed, target, clientX){
+  let el = target;
+  while (el && el.nodeType === 1 && !(el.dataset && (el.dataset.i !== undefined || el.dataset.r !== undefined))) el = el.parentElement;
+  if (!el || !el.dataset) return false;
+  const row = ed.rowMap && ed.rowMap.get(+el.dataset.r); if (!row) return false;
+  if (el.dataset.i !== undefined){
+    const r = el.getBoundingClientRect(), after = clientX > r.left + r.width / 2, it = row.items[+el.dataset.i];
+    if (it && it.t !== 'c' && it.s.length && !after && false) return false;
+    ed.cur = {row, idx:+el.dataset.i + (after ? 1 : 0)};
+  } else ed.cur = {row, idx:row.items.length};
+  ed.done = false; return true;
+}
+/*MF-END*/
+
 /* Tastatur */
-const KSHORT = {Basis:'Basis', Funktionen:'f(x)', Komplex:'a+bi', Gleichungen:'x=', Analysis:'∫dx', Matrix:'[ ]', Zahlen:'Zahl'};
 const ktabs = $('#ktabs'), kpads = $('#kpads'), names = Object.keys(KEYPADS); let curTab = 0;
+const KSHORT = {Basis:'Basis', Funktionen:'f(x)', Komplex:'a+bi', Gleichungen:'x=', Analysis:'∫dx', Matrix:'[ ]', Zahlen:'Zahl'};
 names.forEach((name, i) => {
   const t = document.createElement('button'); t.className = 'tab' + (i?'':' on'); t.innerHTML = '<span class="tf">' + name + '</span><span class="ts">' + (KSHORT[name] || name) + '</span>'; t.title = name; t.onclick = () => { selectTab(i); buzz(); };
   const p = document.createElement('div'); p.className = 'pad' + (i?'':' on');
   KEYPADS[name].forEach(row => row.forEach(([label, ins, kind]) => {
     const k = document.createElement('button'); k.className = 'key k-' + kind + (label.length > 3 ? ' s' : ''); k.textContent = label;
-    if (ins === '<DEL>') holdRepeat(k, () => press(ins)); else k.onclick = () => { press(ins); buzz(); };
+    if (ins === '<DEL>' || ins === '<LEFT>' || ins === '<RIGHT>') holdRepeat(k, () => press(ins)); else k.onclick = () => { press(ins); buzz(); };
     p.appendChild(k);
   }));
   ktabs.appendChild(t); kpads.appendChild(p);
@@ -971,45 +1448,53 @@ function holdRepeat(k, fn){
   k.addEventListener('pointerdown', e => { e.preventDefault(); k.classList.add('pr'); fn(); buzz(); t1 = setTimeout(() => { t2 = setInterval(() => { fn(); buzz(3); }, 55); }, 380); });
   ['pointerup','pointerleave','pointercancel'].forEach(ev => k.addEventListener(ev, stop));
 }
+
+/* ===== Natürlicher Formel-Editor (Eingabe wie beim Casio fx-991DE X) ===== */
+const MFB = $('#mf'), MFIN = $('#mfin'); let ED = edNew(), kbOn = false;
+function fitField(){
+  let s = 26; MFB.style.fontSize = s + 'px';
+  while (s > 13 && MFB.scrollHeight > MFB.clientHeight + 2){ s -= 1; MFB.style.fontSize = s + 'px'; }
+}
+function mfRender(){
+  MFB.innerHTML = edHTML(ED); MFB.classList.toggle('empty', ED.root.items.length === 0); fitField();
+  const c = MFB.querySelector('.mcur'); if (!c) return;
+  const r = c.getBoundingClientRect(), b = MFB.getBoundingClientRect();
+  if (r.right > b.right - 10) MFB.scrollLeft += r.right - b.right + 30; else if (r.left < b.left + 10) MFB.scrollLeft -= b.left - r.left + 30;
+  if (r.bottom > b.bottom - 4) MFB.scrollTop += r.bottom - b.bottom + 8; else if (r.top < b.top + 4) MFB.scrollTop -= b.top - r.top + 8;
+}
+const mfText = () => edSerialize(ED);
+function mfSet(t){ if (!t){ edClear(ED); } else { ED = edFromText(t); } mfRender(); }
+/* damit der übrige Code (Verlauf, Beispiele, Graph „Aus Rechner“) unverändert mit inp.value arbeiten kann */
+const inp = {get value(){ return mfText(); }, set value(v){ mfSet(v); }, focus(){ if (kbOn) MFIN.focus(); }, blur(){}};
+MFB.addEventListener('click', e => { if (!edHit(ED, e.target, e.clientX)) ED.cur = {row:ED.root, idx:ED.root.items.length}; ED.done = false; mfRender(); if (kbOn) MFIN.focus(); });
+function kbReset(){ MFIN.value = '\u200b'; try { MFIN.setSelectionRange(1, 1); } catch(e){} }
+MFIN.addEventListener('input', () => { const v = MFIN.value; if (v.length === 0) edBackspace(ED); else for (const c of v.replace(/\u200b/g, '')) edType(ED, c); kbReset(); mfRender(); });
+MFIN.addEventListener('keydown', e => {
+  const k = {Enter:() => calc(), ArrowLeft:() => edLeft(ED), ArrowRight:() => edRight(ED), ArrowUp:() => edVert(ED, -1), ArrowDown:() => edVert(ED, 1)}[e.key];
+  if (k){ e.preventDefault(); k(); mfRender(); }
+});
+$('#kbBtn').onclick = () => { kbOn = !kbOn; $('#kbBtn').classList.toggle('on', kbOn); if (kbOn){ kbReset(); MFIN.focus(); } else MFIN.blur(); buzz(); };
+$('#clrBtn').onclick = () => { edClear(ED); mfRender(); buzz(); };
+
+/* Tasten der Basis-Seite: Strukturen werden direkt im Editor eingefügt */
+const ACT = {
+  '<C>':() => edClear(ED), '<DEL>':() => edBackspace(ED), '<LEFT>':() => edLeft(ED), '<RIGHT>':() => edRight(ED), '<UP>':() => edVert(ED, -1), '<DOWN>':() => edVert(ED, 1),
+  '<EQ>':() => calc(), '<FRAC>':() => edFrac(ED), '<SQRT>':() => edStruct(ED, 'sqrt'), '<ABS>':() => edStruct(ED, 'abs'),
+  '<SQ>':() => edSup(ED, '2'), '<SUP>':() => edSup(ED, null),
+};
 function press(s){
-  if (s === '<C>') return clearInp();
-  if (s === '<EQ>') return calc();
+  if (ACT[s]){ ACT[s](); mfRender(); return; }
   if (s === '<DEC>') s = st.dec ? ',' : '.';
-  const a = inp.selectionStart ?? inp.value.length, b = inp.selectionEnd ?? a;
-  if (s === '<LEFT>'){ const c = Math.max(0, a - (a === b ? 1 : 0)); inp.setSelectionRange(c, c); return; }
-  if (s === '<RIGHT>'){ const c = Math.min(inp.value.length, b + (a === b ? 1 : 0)); inp.setSelectionRange(c, c); return; }
-  if (s === '<NEXT>'){ nextPlaceholder(); return; }
-  if (s === '<DEL>'){ if (a !== b) inp.setRangeText('', a, b, 'end'); else if (a > 0) inp.setRangeText('', a-1, a, 'end'); schedulePreview(); return; }
-  const pos = s.indexOf('¦'), text = s.replace('¦',''), ph = text.indexOf('□');
-  inp.setRangeText(text, a, b, 'end');
-  if (pos >= 0){ const c = a + pos; inp.setSelectionRange(c, c); }
-  else if (ph >= 0) inp.setSelectionRange(a + ph, a + ph + 1);
-  schedulePreview();
+  edInsertText(ED, s); mfRender();
 }
-function nextPlaceholder(){
-  const v = inp.value; let i = v.indexOf('□', inp.selectionEnd ?? 0); if (i < 0) i = v.indexOf('□');
-  if (i >= 0) inp.setSelectionRange(i, i + 1); else inp.setSelectionRange(v.length, v.length);
-}
-let pvT = null, pvSeq = 0;
-function schedulePreview(){ clearTimeout(pvT); pvT = setTimeout(doPreview, 220); }
-async function doPreview(){
-  const t = inp.value.trim(), box = $('#preview');
-  if (!t){ box.innerHTML = ''; box.classList.add('empty'); return; }
-  const my = ++pvSeq;
-  try { const r = await post('/api/preview', {text:t, dec:st.dec}); if (my !== pvSeq) return;
-    if (r.tex){ box.innerHTML = texToHtml(r.tex, {dec:st.dec}); box.classList.remove('empty'); fitTex(box, 19, 10, true); } else { box.innerHTML = ''; box.classList.add('empty'); } } catch(e){}
-}
-inp.addEventListener('input', schedulePreview);
-function clearInp(){ inp.value = ''; schedulePreview(); }
-$('#clrBtn').onclick = () => { clearInp(); buzz(); };
-$('#kbBtn').onclick = () => { const on = inp.inputMode === 'none'; inp.inputMode = on ? 'text' : 'none'; inp.blur(); inp.focus(); };
-inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); calc(); } });
+function clearInp(){ edClear(ED); mfRender(); }
 async function copyText(t){
   try { await navigator.clipboard.writeText(t); }
   catch(e){ const x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); document.execCommand('copy'); x.remove(); }
 }
 $('#copyBtn').onclick = async () => { if (!lastText) return; await copyText(lastText); setStatus('✓ Ergebnis kopiert'); buzz(12); setTimeout(() => setStatus(), 1500); };
-$('#useBtn').onclick = () => { if (!lastText) return; press(lastText.split('\n')[0].replace(/\s+/g,' ')); buzz(); };
+$('#useBtn').onclick = () => { if (!lastText) return; press(lastText.split('\n')[0].replace(/\s+/g, ' ')); buzz(); };
+mfRender();
 
 /* Rechnen */
 async function post(url, body){
@@ -1046,7 +1531,10 @@ function showResult(r){
   lastText = r.main; box.scrollTo({top:0});
 }
 async function calc(){
-  const t = inp.value.trim(); if (!t || busy) return;
+  if (busy) return;
+  const fe = edFirstEmpty(ED.root);
+  if (fe){ ED.cur = {row:fe, idx:0}; mfRender(); showResult({kind:'err', msg:'Bitte alle leeren Felder (gestrichelte Kästchen) ausfüllen.'}); buzz([20,40,20]); return; }
+  const t = inp.value.trim(); if (!t) return;
   busy = true; setStatus('⏳ Berechne …');
   try {
     const res = await post('/api/eval', {text:t, deg:st.deg, dec:st.dec, digits:st.digits});
