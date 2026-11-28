@@ -143,9 +143,9 @@ KEYPADS = {
          B("sinh", "sinh(¦)"), B("cosh", "cosh(¦)"), B("tanh", "tanh(¦)")],
         [B("sin⁻¹", "asin(¦)"), B("cos⁻¹", "acos(¦)"), B("tan⁻¹", "atan(¦)"),
          B("sinh⁻¹", "asinh(¦)"), B("cosh⁻¹", "acosh(¦)"), B("tanh⁻¹", "atanh(¦)")],
-        [B("ln", "ln(¦)"), B("lg", "lg(¦)"), B("logₐ", "log(¦;□)"),
-         B("eˣ", "e^(¦)"), B("10ˣ", "10^(¦)"), B("ⁿ√", "wurzel(¦;□)")],
-        [B("√", "√(¦)"), B("∛", "∛(¦)"), B("|x|", "|¦|"),
+        [B("ln", "ln(¦)"), B("lg", "lg(¦)"), B("logₐ", "<LOGB>"),
+         B("eˣ", "<EXPE>"), B("10ˣ", "<TEN>"), B("ⁿ√", "<ROOTN>")],
+        [B("√", "<SQRT>"), B("∛", "<CBRT>"), B("|x|", "<ABS>"),
          B("⌊x⌋", "boden(¦)"), B("⌈x⌉", "decke(¦)"), B("Γ", "gamma(¦)")],
         [B("→Grad", "grad(¦)"), B("→Bog.", "bogen(¦)"), B("erf", "erf(¦)"),
          B("atan2", "atan2(¦;□)"), B("max", "maxi(¦)"), B("min", "mini(¦)")],
@@ -1048,26 +1048,29 @@ const slotOrder = node => node.s;                  // Lese-/Cursor-Reihenfolge d
 function indexOfItem(it){ return it.row.items.indexOf(it); }
 
 /* ---- Cursor-Bewegung ---- */
+const slotOrd = o => (o.t === 'sqrt' ? (o.a.idx ? [1, 0] : [0]) : o.s.map((_, i) => i));   // Lese-Reihenfolge der sichtbaren Felder
 function edRight(ed){
   const {row, idx} = ed.cur;
   if (idx < row.items.length){
     const it = row.items[idx];
-    if (isNode(it) && it.s.length){ ed.cur = {row:it.s[0], idx:0}; return; }
+    if (isNode(it) && it.s.length){ ed.cur = {row:it.s[slotOrd(it)[0]], idx:0}; return; }
     ed.cur.idx++; return;
   }
   const o = row.owner; if (!o) return;
-  if (row.slot + 1 < o.s.length) ed.cur = {row:o.s[row.slot + 1], idx:0};
+  const ord = slotOrd(o), k = ord.indexOf(row.slot);
+  if (k + 1 < ord.length) ed.cur = {row:o.s[ord[k + 1]], idx:0};
   else ed.cur = {row:o.row, idx:indexOfItem(o) + 1};
 }
 function edLeft(ed){
   const {row, idx} = ed.cur;
   if (idx > 0){
     const it = row.items[idx - 1];
-    if (isNode(it) && it.s.length){ const r = it.s[it.s.length - 1]; ed.cur = {row:r, idx:r.items.length}; return; }
+    if (isNode(it) && it.s.length){ const ord = slotOrd(it), r = it.s[ord[ord.length - 1]]; ed.cur = {row:r, idx:r.items.length}; return; }
     ed.cur.idx--; return;
   }
   const o = row.owner; if (!o) return;
-  if (row.slot > 0){ const r = o.s[row.slot - 1]; ed.cur = {row:r, idx:r.items.length}; }
+  const ord = slotOrd(o), k = ord.indexOf(row.slot);
+  if (k > 0){ const r = o.s[ord[k - 1]]; ed.cur = {row:r, idx:r.items.length}; }
   else ed.cur = {row:o.row, idx:indexOfItem(o)};
 }
 /* vertikale Nachbarn je Knotenart: Feld -> [oben, unten] */
@@ -1481,6 +1484,8 @@ const ACT = {
   '<C>':() => edClear(ED), '<DEL>':() => edBackspace(ED), '<LEFT>':() => edLeft(ED), '<RIGHT>':() => edRight(ED), '<UP>':() => edVert(ED, -1), '<DOWN>':() => edVert(ED, 1),
   '<EQ>':() => calc(), '<FRAC>':() => edFrac(ED), '<SQRT>':() => edStruct(ED, 'sqrt'), '<ABS>':() => edStruct(ED, 'abs'),
   '<SQ>':() => edSup(ED, '2'), '<SUP>':() => edSup(ED, null),
+  '<CBRT>':() => edStruct(ED, 'cbrt'), '<ROOTN>':() => edStruct(ED, 'rootn'), '<LOGB>':() => edStruct(ED, 'logb'),
+  '<EXPE>':() => { edInsertChar(ED, 'e'); edSup(ED, null); }, '<TEN>':() => { edInsertText(ED, '10'); edSup(ED, null); },
 };
 function press(s){
   if (ACT[s]){ ACT[s](); mfRender(); return; }
