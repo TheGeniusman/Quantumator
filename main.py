@@ -139,16 +139,16 @@ KEYPADS = {
          B("▼", "<DOWN>", "op")],
     ],
     "Funktionen": [
-        [B("sin", "sin(¦)"), B("cos", "cos(¦)"), B("tan", "tan(¦)"),
-         B("sinh", "sinh(¦)"), B("cosh", "cosh(¦)"), B("tanh", "tanh(¦)")],
-        [B("sin⁻¹", "asin(¦)"), B("cos⁻¹", "acos(¦)"), B("tan⁻¹", "atan(¦)"),
-         B("sinh⁻¹", "asinh(¦)"), B("cosh⁻¹", "acosh(¦)"), B("tanh⁻¹", "atanh(¦)")],
-        [B("ln", "ln(¦)"), B("lg", "lg(¦)"), B("logₐ", "<LOGB>"),
+        [B("sin", "<FN:sin:sin:1>"), B("cos", "<FN:cos:cos:1>"), B("tan", "<FN:tan:tan:1>"),
+         B("sinh", "<FN:sinh:sinh:1>"), B("cosh", "<FN:cosh:cosh:1>"), B("tanh", "<FN:tanh:tanh:1>")],
+        [B("sin⁻¹", "<FN:sin^-1:asin:1>"), B("cos⁻¹", "<FN:cos^-1:acos:1>"), B("tan⁻¹", "<FN:tan^-1:atan:1>"),
+         B("sinh⁻¹", "<FN:sinh^-1:asinh:1>"), B("cosh⁻¹", "<FN:cosh^-1:acosh:1>"), B("tanh⁻¹", "<FN:tanh^-1:atanh:1>")],
+        [B("ln", "<FN:ln:ln:1>"), B("lg", "<FN:lg:lg:1>"), B("logₐ", "<LOGB>"),
          B("eˣ", "<EXPE>"), B("10ˣ", "<TEN>"), B("ⁿ√", "<ROOTN>")],
         [B("√", "<SQRT>"), B("∛", "<CBRT>"), B("|x|", "<ABS>"),
-         B("⌊x⌋", "boden(¦)"), B("⌈x⌉", "decke(¦)"), B("Γ", "gamma(¦)")],
-        [B("→Grad", "grad(¦)"), B("→Bog.", "bogen(¦)"), B("erf", "erf(¦)"),
-         B("atan2", "atan2(¦;□)"), B("max", "maxi(¦)"), B("min", "mini(¦)")],
+         B("⌊x⌋", "<FLOOR>"), B("⌈x⌉", "<CEIL>"), B("Γ", "<FN:Γ:gamma:1>")],
+        [B("→Grad", "<FN:grad:grad:1>"), B("→Bog.", "<FN:bogen:bogen:1>"), B("erf", "<FN:erf:erf:1>"),
+         B("atan2", "<FN:atan2:atan2:2>"), B("max", "<FN:max:maxi:1>"), B("min", "<FN:min:mini:1>")],
         [B("x"), B("y"), B("t"), B("n"), B("k"), B("∞", "∞")],
     ],
     "Komplex": [
@@ -699,10 +699,11 @@ body.gfs.alg #galg{transform:none}
 .tex .msp.big{vertical-align:1em}
 .tex .msbn{display:inline-block;font-size:.72em;line-height:1.15;vertical-align:-.45em;margin-left:.05em}
 .tex .mss{display:inline-flex;flex-direction:column;vertical-align:middle;font-size:.72em;line-height:1.2;margin-left:.05em}
-.tex .msq{display:inline-flex;align-items:stretch;vertical-align:middle;margin:0 .06em}
-.tex .msi{align-self:flex-start;font-size:.62em;line-height:1;margin:.12em -.5em 0 0;padding-right:.1em;position:relative;z-index:1}
-.tex .msr{flex:0 0 auto;width:.85em;align-self:stretch;min-height:1.25em;overflow:visible}
-.tex .msb{border-top:1.4px solid currentColor;padding:.12em .12em 0 .06em;display:flex;align-items:center}
+.tex .msq{display:inline-grid;grid-template-columns:auto .9em auto;grid-template-rows:auto 1fr;vertical-align:middle;margin:0 .06em}
+.tex .msi{grid-column:1;grid-row:1;align-self:start;justify-self:end;font-size:.55em;line-height:1;margin:0 -.6em 0 0;position:relative;z-index:1}
+.tex .msr{grid-column:2;grid-row:1 / 3;display:block;width:100%;height:100%;min-height:1.25em;overflow:visible}
+.tex .msb{grid-column:3;grid-row:1 / 3;border-top:1.4px solid currentColor;padding:.12em .12em 0 .06em;display:flex;align-items:center}
+.tex .fnn{margin-right:.06em}
 .tex .mbig{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em}
 .tex .mbig .mop{font-size:1.7em;line-height:1}
 .tex .mbig .mup,.tex .mbig .mdn{font-size:.68em;line-height:1.15}
@@ -1027,11 +1028,11 @@ navBtns.forEach(b => b.onclick = () => { go(b.dataset.v); buzz(); });
 /*MF-BEGIN*/
 /* ===== Natürlicher Formel-Editor (wie Casio „MathI“): Baum aus Zeilen (Row) und Knoten (Node) ===== */
 let _rid = 0;
-const NDEF = {frac:2, sqrt:2, sup:1, sub:1, abs:1, int:4, sum:3, prod:3, lim:3, der:2, log:2};
+const NDEF = {frac:2, sqrt:2, sup:1, sub:1, abs:1, int:4, sum:3, prod:3, lim:3, der:2, log:2, floor:1, ceil:1};
 const newRow = (owner, slot) => ({items:[], owner:owner || null, slot:slot || 0, id:++_rid});
 function mkNode(t, a){
   const node = {t, a:a || {}, s:[], id:++_rid, row:null};
-  const n = t === 'mat' ? node.a.r * node.a.c : NDEF[t];
+  const n = t === 'mat' ? node.a.r * node.a.c : t === 'fn' ? (node.a.n || 1) : NDEF[t];
   for (let i = 0; i < n; i++) node.s.push(newRow(node, i));
   return node;
 }
@@ -1173,12 +1174,15 @@ function edStruct(ed, kind){
     case 'der2': node = mkNode('der', {n:2}); fillRow(node.s[0], 'x'); return edInsertNode(ed, node, 1);
     case 'pder': node = mkNode('der', {n:1, p:true}); fillRow(node.s[0], 'x'); return edInsertNode(ed, node, 1);
     case 'logb': return edInsertNode(ed, mkNode('log'), 0);
+    case 'floor': return edInsertNode(ed, mkNode('floor'), 0);
+    case 'ceil': return edInsertNode(ed, mkNode('ceil'), 0);
     default: {
       const m = /^mat(\d)x(\d)$/.exec(kind);
       if (m){ node = mkNode('mat', {r:+m[1], c:+m[2]}); return edInsertNode(ed, node, 0); }
     }
   }
 }
+function edFn(ed, name, ser, n){ return edInsertNode(ed, mkNode('fn', {name, ser, n:n || 1}), 0); }
 function edMatGrow(ed, what){          // Zeile / Spalte hinzufügen (Cursor muss in einer Matrix stehen)
   let row = ed.cur.row; while (row && !(row.owner && row.owner.t === 'mat')) row = row.owner ? row.owner.row : null;
   if (!row) return false;
@@ -1245,6 +1249,9 @@ function serRow(row){
       case 'lim': out += '(lim_{' + S[0] + '→' + S[1] + '} (' + S[2] + '))'; break;
       case 'der': { const v = S[0] || 'x', d = it.a.p ? '∂' : 'd'; out += '(' + d + (it.a.n > 1 ? '^' + it.a.n : '') + '/' + d + v + (it.a.n > 1 ? '^' + it.a.n : '') + ' (' + S[1] + '))'; break; }
       case 'log': out += 'log((' + S[1] + ');(' + S[0] + '))'; break;
+      case 'fn': out += it.a.ser + '(' + S.join(';') + ')'; break;
+      case 'floor': out += 'boden(' + S[0] + ')'; break;
+      case 'ceil': out += 'decke(' + S[0] + ')'; break;
       case 'mat': { const c = it.a.c, rows = []; for (let r = 0; r < it.a.r; r++){ const cells = []; for (let k = 0; k < c; k++) cells.push('(' + S[r * c + k] + ')'); rows.push('[' + cells.join(';') + ']'); } out += 'matrix([' + rows.join(';') + '])'; break; }
     }
   }
@@ -1398,7 +1405,10 @@ function edHTML(ed, opts){
         case 'sum': case 'prod': n = '<span class="mbig"' + at + '><span class="mup">' + sl(1) + '</span><span class="mop">' + (it.t === 'sum' ? '∑' : '∏') + '</span><span class="mdn">' + sl(0) + '</span></span>' + sl(2); break;
         case 'lim': n = '<span class="mbig"' + at + '><span class="mop mr" style="font-size:1.1em">lim</span><span class="mdn">' + sl(0) + '→' + sl(1) + '</span></span>' + sl(2); break;
         case 'der': n = '<span class="mf"' + at + '><span class="mfn mr">' + (it.a.p ? '∂' : 'd') + (it.a.n > 1 ? '<span class="msp">' + it.a.n + '</span>' : '') + '</span><span class="mfd mr">' + (it.a.p ? '∂' : 'd') + sl(0) + (it.a.n > 1 ? '<span class="msp">' + it.a.n + '</span>' : '') + '</span></span>' + sl(1); break;
-        case 'log': n = '<span class="mr"' + at + '>log</span><span class="msbn">' + sl(0) + '</span>(' + sl(1) + ')'; break;
+        case 'log': n = '<span class="mr fnn"' + at + '>log</span><span class="msbn">' + sl(0) + '</span><span class="mp">' + texDl('(') + '<span class="mpc">' + sl(1) + '</span>' + texDl(')') + '</span>'; break;
+        case 'fn': { const nm = String(it.a.name).split('^'); n = '<span class="mr fnn"' + at + '>' + escH(nm[0]) + (nm[1] ? '<span class="msp">' + escH(nm[1].replace('-', '−')) + '</span>' : '') + '</span><span class="mp">' + texDl('(') + '<span class="mpc">' + it.s.map((_, k) => sl(k)).join('<span class="mo">;</span>') + '</span>' + texDl(')') + '</span>'; break; }
+        case 'floor': n = '<span class="mp"' + at + '>' + texDl('⌊') + '<span class="mpc">' + sl(0) + '</span>' + texDl('⌋') + '</span>'; break;
+        case 'ceil': n = '<span class="mp"' + at + '>' + texDl('⌈') + '<span class="mpc">' + sl(0) + '</span>' + texDl('⌉') + '</span>'; break;
         case 'mat': { let t = '<table class="mtb">'; for (let r = 0; r < it.a.r; r++){ t += '<tr>'; for (let c = 0; c < it.a.c; c++) t += '<td>' + sl(r * it.a.c + c) + '</td>'; t += '</tr>'; } t += '</table>'; n = '<span class="mp"' + at + '>' + texDl('[') + '<span class="mpc">' + t + '</span>' + texDl(']') + '</span>'; break; }
       }
       h += n; prev = 'val';
@@ -1407,7 +1417,7 @@ function edHTML(ed, opts){
   }
   return '<span class="tex mfield">' + rowH(ed.root) + '</span>';
 }
-function texDl(ch){ const d = ({'|':'M5 0V40','[':'M8 1H2.5V39H8',']':'M2 1H7.5V39H2'})[ch]; return '<svg class="dl' + (ch === '|' ? ' thin' : '') + '" viewBox="0 0 10 40" preserveAspectRatio="none"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>'; }
+function texDl(ch){ const d = ({'|':'M5 0V40','[':'M8 1H2.5V39H8',']':'M2 1H7.5V39H2','(':'M8.5 1C2 10 2 30 8.5 39',')':'M1.5 1C8 10 8 30 1.5 39','⌊':'M2.5 0V39H8','⌋':'M7.5 0V39H2','⌈':'M2.5 40V1H8','⌉':'M7.5 40V1H2'})[ch]; return '<svg class="dl' + (ch === '|' ? ' thin' : '') + '" viewBox="0 0 10 40" preserveAspectRatio="none"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>'; }
 /* Klick/Tipp auf die Darstellung -> Cursor setzen */
 function edHit(ed, target, clientX){
   let el = target;
@@ -1484,10 +1494,13 @@ const ACT = {
   '<C>':() => edClear(ED), '<DEL>':() => edBackspace(ED), '<LEFT>':() => edLeft(ED), '<RIGHT>':() => edRight(ED), '<UP>':() => edVert(ED, -1), '<DOWN>':() => edVert(ED, 1),
   '<EQ>':() => calc(), '<FRAC>':() => edFrac(ED), '<SQRT>':() => edStruct(ED, 'sqrt'), '<ABS>':() => edStruct(ED, 'abs'),
   '<SQ>':() => edSup(ED, '2'), '<SUP>':() => edSup(ED, null),
+  '<FLOOR>':() => edStruct(ED, 'floor'), '<CEIL>':() => edStruct(ED, 'ceil'),
   '<CBRT>':() => edStruct(ED, 'cbrt'), '<ROOTN>':() => edStruct(ED, 'rootn'), '<LOGB>':() => edStruct(ED, 'logb'),
   '<EXPE>':() => { edInsertChar(ED, 'e'); edSup(ED, null); }, '<TEN>':() => { edInsertText(ED, '10'); edSup(ED, null); },
 };
 function press(s){
+  const fm = /^<FN:([^:]+):([^:]+):(\d)>$/.exec(s);
+  if (fm){ edFn(ED, fm[1], fm[2], +fm[3]); mfRender(); return; }
   if (ACT[s]){ ACT[s](); mfRender(); return; }
   if (s === '<DEC>') s = st.dec ? ',' : '.';
   edInsertText(ED, s); mfRender();
