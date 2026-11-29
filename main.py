@@ -152,12 +152,12 @@ KEYPADS = {
         [B("x"), B("y"), B("t"), B("n"), B("k"), B("∞", "∞")],
     ],
     "Komplex": [
-        [B("i", kind="acc"), B("Re", "re(¦)"), B("Im", "im(¦)"), B("|z|", "|¦|"),
-         B("arg", "arg(¦)"), B("z̄", "konj(¦)")],
-        [B("polar", "polar(¦)"), B("kart.", "kart(¦)"), B("r,φ→z", "kart(¦;□)"),
-         B("zⁿ", "^(□)"), B("ⁿ√z", "wurzeln(¦;□)"), B("1ⁿ√", "einheitswurzeln(¦)")],
-        [B("e^(iφ)", "e^(i*¦)"), B("a+bi", "(¦+□*i)"), B("√", "√(¦)"),
-         B("sin", "sin(¦)"), B("cos", "cos(¦)"), B("ln", "ln(¦)")],
+        [B("i", kind="acc"), B("Re", "<FN:Re:re:1>"), B("Im", "<FN:Im:im:1>"), B("|z|", "<ABS>"),
+         B("arg", "<FN:arg:arg:1>"), B("z̄", "<CONJ>")],
+        [B("polar", "<POLAR>"), B("kart.", "<KART>"), B("r,φ→z", "<RPHI>"),
+         B("zⁿ", "<POW>"), B("ⁿ√z", "<ROOTALL>"), B("1ⁿ√", "<RECIP>")],
+        [B("e^(iφ)", "<EIPHI>"), B("a+bi", "<CART>"), B("√", "<SQRT>"),
+         B("sin", "<FN:sin:sin:1>"), B("cos", "<FN:cos:cos:1>"), B("ln", "<FN:ln:ln:1>")],
         [B("(", kind="op"), B(")", kind="op"), B("π", "π"), B("e"), B("ans"),
          B("=", "<EQ>", "acc")],
     ],
@@ -704,6 +704,11 @@ body.gfs.alg #galg{transform:none}
 .tex .msr{grid-column:2;grid-row:1 / 3;display:block;width:100%;height:100%;min-height:1.25em;overflow:visible}
 .tex .msb{grid-column:3;grid-row:1 / 3;border-top:1.4px solid currentColor;padding:.12em .12em 0 .06em;display:flex;align-items:center}
 .tex .fnn{margin-right:.06em}
+.tex .mov{display:inline-block;border-top:1.4px solid currentColor;padding:.12em .06em 0;line-height:1.1}
+.tex .mcv{white-space:nowrap}
+.tex .mpw{display:inline-block}
+.tex .mdot{margin:0 .08em}
+.tex .marr{font-size:.6em;margin:0 .28em;vertical-align:.12em}
 .tex .mbig{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em}
 .tex .mbig .mop{font-size:1.7em;line-height:1}
 .tex .mbig .mup,.tex .mbig .mdn{font-size:.68em;line-height:1.15}
@@ -1032,7 +1037,7 @@ navBtns.forEach(b => b.onclick = () => { go(b.dataset.v); buzz(); });
 /*MF-BEGIN*/
 /* ===== Natürlicher Formel-Editor (wie Casio „MathI“): Baum aus Zeilen (Row) und Knoten (Node) ===== */
 let _rid = 0;
-const NDEF = {frac:2, sqrt:2, sup:1, sub:1, abs:1, int:4, sum:3, prod:3, lim:3, der:2, log:2, floor:1, ceil:1};
+const NDEF = {frac:2, sqrt:2, sup:1, sub:1, abs:1, int:4, sum:3, prod:3, lim:3, der:2, log:2, floor:1, ceil:1, conj:1, conv:1, rphi:2, pow:2, cart:2, eiphi:1};
 const newRow = (owner, slot) => ({items:[], owner:owner || null, slot:slot || 0, id:++_rid});
 function mkNode(t, a){
   const node = {t, a:a || {}, s:[], id:++_rid, row:null};
@@ -1080,7 +1085,7 @@ function edLeft(ed){
 }
 /* vertikale Nachbarn je Knotenart: Feld -> [oben, unten] */
 const VERT = {frac:{0:[null, 1], 1:[0, null]}, int:{2:[1, 0], 1:[null, 2], 0:[2, null]}, sum:{2:[1, 0], 1:[null, 2], 0:[2, null]},
-  prod:{2:[1, 0], 1:[null, 2], 0:[2, null]}, lim:{2:[null, 0], 0:[2, null]}, der:{0:[null, 1], 1:[0, null]}, sqrt:{1:[null, 0], 0:[1, null]}};
+  prod:{2:[1, 0], 1:[null, 2], 0:[2, null]}, lim:{2:[null, 0], 0:[2, null]}, der:{0:[null, 1], 1:[0, null]}, sqrt:{1:[null, 0], 0:[1, null]}, pow:{0:[1, null], 1:[null, 0]}};
 function edVert(ed, dir){          // dir: -1 = hoch, +1 = runter
   let row = ed.cur.row, idx = ed.cur.idx;
   while (row.owner){
@@ -1178,6 +1183,13 @@ function edStruct(ed, kind){
     case 'der2': node = mkNode('der', {n:2}); fillRow(node.s[0], 'x'); return edInsertNode(ed, node, 1);
     case 'pder': node = mkNode('der', {n:1, p:true}); fillRow(node.s[0], 'x'); return edInsertNode(ed, node, 1);
     case 'logb': return edInsertNode(ed, mkNode('log'), 0);
+    case 'conj': return edInsertNode(ed, mkNode('conj'), 0);
+    case 'polar': return edInsertNode(ed, mkNode('conv', {label:'r∠φ', ser:'polar'}), 0);
+    case 'kart': return edInsertNode(ed, mkNode('conv', {label:'a+bi', ser:'kart'}), 0);
+    case 'rphi': return edInsertNode(ed, mkNode('rphi'), 0);
+    case 'cart': return edInsertNode(ed, mkNode('cart'), 0);
+    case 'eiphi': return edInsertNode(ed, mkNode('eiphi'), 0);
+    case 'rootall': return edInsertNode(ed, mkNode('sqrt', {idx:true, fn:'wurzeln'}), 1);
     case 'floor': return edInsertNode(ed, mkNode('floor'), 0);
     case 'ceil': return edInsertNode(ed, mkNode('ceil'), 0);
     default: {
@@ -1187,6 +1199,20 @@ function edStruct(ed, kind){
   }
 }
 function edFn(ed, name, ser, n){ return edInsertNode(ed, mkNode('fn', {name, ser, n:n || 1}), 0); }
+function edPow(ed){                 // zⁿ : vorhandener Operand wird zur Basis, Cursor in die Hochzahl
+  edBeforeInsert(ed, 'op');
+  const {row, idx} = ed.cur, s = operandStart(row, idx), taken = row.items.splice(s, idx - s);
+  const node = mkNode('pow');
+  taken.forEach(x => rowPut(node.s[0], node.s[0].items.length, x));
+  rowPut(row, s, node);
+  ed.cur = {row:(taken.length ? node.s[1] : node.s[0]), idx:0};
+}
+function edRecipRoot(ed){           // 1 / ⁿ√☐ : Bruch mit 1 im Zähler und n-ter Wurzel im Nenner, Cursor im Index
+  edBeforeInsert(ed, 'op');
+  const f = mkNode('frac'), q = mkNode('sqrt', {idx:true});
+  fillRow(f.s[0], '1'); rowPut(f.s[1], 0, q); rowPut(ed.cur.row, ed.cur.idx, f);
+  ed.cur = {row:q.s[1], idx:0};
+}
 function edMatGrow(ed, what){          // Zeile / Spalte hinzufügen (Cursor muss in einer Matrix stehen)
   let row = ed.cur.row; while (row && !(row.owner && row.owner.t === 'mat')) row = row.owner ? row.owner.row : null;
   if (!row) return false;
@@ -1243,7 +1269,7 @@ function serRow(row){
     const S = it.s.map(serRow);
     switch (it.t){
       case 'frac': out += '((' + S[0] + ')/(' + S[1] + '))'; break;
-      case 'sqrt': out += it.a.idx ? 'wurzel((' + S[0] + ');(' + S[1] + '))' : '√(' + S[0] + ')'; break;
+      case 'sqrt': out += it.a.idx ? (it.a.fn || 'wurzel') + '((' + S[0] + ');(' + S[1] + '))' : '√(' + S[0] + ')'; break;
       case 'sup': out += '^(' + S[0] + ')'; break;
       case 'sub': out += '_{' + S[0] + '}'; break;
       case 'abs': out += 'betrag(' + S[0] + ')'; break;
@@ -1254,6 +1280,12 @@ function serRow(row){
       case 'der': { const v = S[0] || 'x', d = it.a.p ? '∂' : 'd'; out += '(' + d + (it.a.n > 1 ? '^' + it.a.n : '') + '/' + d + v + (it.a.n > 1 ? '^' + it.a.n : '') + ' (' + S[1] + '))'; break; }
       case 'log': out += 'log((' + S[1] + ');(' + S[0] + '))'; break;
       case 'fn': out += it.a.ser + '(' + S.join(';') + ')'; break;
+      case 'conj': out += 'konj(' + S[0] + ')'; break;
+      case 'conv': out += it.a.ser + '(' + S[0] + ')'; break;
+      case 'rphi': out += 'kart(' + S[0] + ';' + S[1] + ')'; break;
+      case 'pow': out += '(' + S[0] + ')^(' + S[1] + ')'; break;
+      case 'cart': out += '((' + S[0] + ')+(' + S[1] + ')*i)'; break;
+      case 'eiphi': out += 'e^(i*(' + S[0] + '))'; break;
       case 'floor': out += 'boden(' + S[0] + ')'; break;
       case 'ceil': out += 'decke(' + S[0] + ')'; break;
       case 'mat': { const c = it.a.c, rows = []; for (let r = 0; r < it.a.r; r++){ const cells = []; for (let k = 0; k < c; k++) cells.push('(' + S[r * c + k] + ')'); rows.push('[' + cells.join(';') + ']'); } out += 'matrix([' + rows.join(';') + '])'; break; }
@@ -1411,6 +1443,12 @@ function edHTML(ed, opts){
         case 'der': n = '<span class="mf"' + at + '><span class="mfn mr">' + (it.a.p ? '∂' : 'd') + (it.a.n > 1 ? '<span class="msp">' + it.a.n + '</span>' : '') + '</span><span class="mfd mr">' + (it.a.p ? '∂' : 'd') + sl(0) + (it.a.n > 1 ? '<span class="msp">' + it.a.n + '</span>' : '') + '</span></span>' + sl(1); break;
         case 'log': n = '<span class="mr fnn"' + at + '>log</span><span class="msbn">' + sl(0) + '</span><span class="mp">' + texDl('(') + '<span class="mpc">' + sl(1) + '</span>' + texDl(')') + '</span>'; break;
         case 'fn': { const nm = String(it.a.name).split('^'); n = '<span class="mr fnn"' + at + '>' + escH(nm[0]) + (nm[1] ? '<span class="msp">' + escH(nm[1].replace('-', '−')) + '</span>' : '') + '</span><span class="mp">' + texDl('(') + '<span class="mpc">' + it.s.map((_, k) => sl(k)).join('<span class="mo">;</span>') + '</span>' + texDl(')') + '</span>'; break; }
+        case 'conj': n = '<span class="mov"' + at + '>' + sl(0) + '</span>'; break;
+        case 'conv': n = '<span class="mcv"' + at + '>' + sl(0) + '<span class="mo marr">▸</span><span class="mr">' + escH(it.a.label) + '</span></span>'; break;
+        case 'rphi': n = '<span class="mcv"' + at + '><span class="mr">r</span>=' + sl(0) + '<span class="mo">,</span><span class="mr">φ</span>=' + sl(1) + '<span class="mo">→</span><i>z</i></span>'; break;
+        case 'pow': n = '<span class="mpw"' + at + '>' + sl(0) + '</span><span class="msp">' + sl(1) + '</span>'; break;
+        case 'cart': n = '<span class="mcv"' + at + '>' + sl(0) + '<span class="mo">+</span>' + sl(1) + '<i>i</i></span>'; break;
+        case 'eiphi': n = '<span class="mch mv"' + at + '><i>e</i></span><span class="msp"><i>i</i><span class="mdot">·</span>' + sl(0) + '</span>'; break;
         case 'floor': n = '<span class="mp"' + at + '>' + texDl('⌊') + '<span class="mpc">' + sl(0) + '</span>' + texDl('⌋') + '</span>'; break;
         case 'ceil': n = '<span class="mp"' + at + '>' + texDl('⌈') + '<span class="mpc">' + sl(0) + '</span>' + texDl('⌉') + '</span>'; break;
         case 'mat': { let t = '<table class="mtb">'; for (let r = 0; r < it.a.r; r++){ t += '<tr>'; for (let c = 0; c < it.a.c; c++) t += '<td>' + sl(r * it.a.c + c) + '</td>'; t += '</tr>'; } t += '</table>'; n = '<span class="mp"' + at + '>' + texDl('[') + '<span class="mpc">' + t + '</span>' + texDl(']') + '</span>'; break; }
@@ -1498,6 +1536,8 @@ const ACT = {
   '<C>':() => edClear(ED), '<DEL>':() => edBackspace(ED), '<LEFT>':() => edLeft(ED), '<RIGHT>':() => edRight(ED), '<UP>':() => edVert(ED, -1), '<DOWN>':() => edVert(ED, 1),
   '<EQ>':() => calc(), '<FRAC>':() => edFrac(ED), '<SQRT>':() => edStruct(ED, 'sqrt'), '<ABS>':() => edStruct(ED, 'abs'),
   '<SQ>':() => edSup(ED, '2'), '<SUP>':() => edSup(ED, null),
+  '<CONJ>':() => edStruct(ED, 'conj'), '<POLAR>':() => edStruct(ED, 'polar'), '<KART>':() => edStruct(ED, 'kart'), '<RPHI>':() => edStruct(ED, 'rphi'),
+  '<CART>':() => edStruct(ED, 'cart'), '<EIPHI>':() => edStruct(ED, 'eiphi'), '<ROOTALL>':() => edStruct(ED, 'rootall'), '<POW>':() => edPow(ED), '<RECIP>':() => edRecipRoot(ED),
   '<FLOOR>':() => edStruct(ED, 'floor'), '<CEIL>':() => edStruct(ED, 'ceil'),
   '<CBRT>':() => edStruct(ED, 'cbrt'), '<ROOTN>':() => edStruct(ED, 'rootn'), '<LOGB>':() => edStruct(ED, 'logb'),
   '<EXPE>':() => { edInsertChar(ED, 'e'); edSup(ED, null); }, '<TEN>':() => { edInsertText(ED, '10'); edSup(ED, null); },
