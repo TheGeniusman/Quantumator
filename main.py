@@ -869,9 +869,13 @@ body[data-view=calc] main{overflow:hidden}
 /* ===== Natürlicher Formel-Editor ===== */
 .mfbox{flex:1;min-width:0;height:clamp(64px,11vh,92px);display:flex;background:var(--inbg);color:var(--text);border:1.5px solid var(--line2);border-radius:12px;padding:4px 10px;overflow:auto;font-size:26px;cursor:text;-webkit-user-select:none;user-select:none;scrollbar-width:thin}
 .mfbox>.mfield{margin:auto 0;white-space:nowrap}
-.mfbox .mcur{display:inline-block;width:0;height:1.15em;border-left:2px solid var(--line);margin:0 1px;vertical-align:text-bottom;animation:mfblink 1.05s steps(1) infinite}
+.mfbox .mcur{display:inline-block;position:relative;width:0;height:0;margin:0;border:0;vertical-align:baseline;animation:mfblink 1.05s steps(1) infinite}
+.mfbox .mcur::before{content:"";position:absolute;left:-1px;bottom:-.24em;height:1.1em;border-left:2px solid var(--line)}
 @keyframes mfblink{50%{opacity:0}}
-.mfbox .slot.empty{display:inline-block;min-width:.55em;min-height:.9em;border:1.5px dashed var(--dim);border-radius:3px;opacity:.8;vertical-align:middle}
+.mfbox .slot.empty{display:inline-block;box-sizing:border-box;font-size:inherit;padding:0;color:inherit;text-align:inherit;width:.6em;height:.92em;line-height:1;vertical-align:-.1em;border:1.5px dashed var(--dim);border-radius:3px;opacity:.85}
+.mfbox .slot.empty{position:relative}
+.mfbox .slot.empty .mcur{position:absolute;left:50%;top:14%;height:72%;width:0;margin:0}
+.mfbox .slot.empty .mcur::before{top:0;bottom:auto;height:100%;left:-1px}
 .mfbox.empty .mfield::after{content:"Rechnung eingeben …";color:var(--dim);font:italic 15px system-ui;margin-left:4px}
 .mfin{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none}
 .kb.on{background:linear-gradient(135deg,var(--kacc),var(--kacc2));color:var(--kaccfg)}
