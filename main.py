@@ -725,6 +725,11 @@ body.gfs.alg #galg{transform:none}
 .tex .eib{display:inline-flex;align-items:center;padding:0 .14em}
 .tex .mdx{font-style:normal;margin-left:.1em}
 .tex .prm{display:inline-block;font-size:1.15em;line-height:1;vertical-align:.12em;margin-left:.02em}
+.tex .ebig .mup,.tex .ebig .mdn{font-size:.6em;line-height:1.15;white-space:nowrap}
+.tex .ebig .mup{margin-bottom:.1em}
+.tex .ebig .mdn{margin-top:.1em}
+.tex .esg{display:block;width:1.05em;height:1.55em;overflow:visible}
+.tex .esg.esm{display:inline-block;width:.62em;height:.95em;vertical-align:-.12em;margin-right:.1em}
 .tex .mcal{font-family:"Cambria Math","STIX Two Math","Noto Sans Math","Noto Sans Symbols",serif;font-style:normal;margin-right:.04em}
 .tex .mbig{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em}
 .tex .mbig .mop{font-size:1.7em;line-height:1}
@@ -889,7 +894,7 @@ body[data-view=calc] main{overflow:hidden}
 @media (orientation:portrait) and (max-height:640px){#preview{display:none!important}}
 
 /* ===== Natürlicher Formel-Editor ===== */
-.mfbox{flex:1;min-width:0;height:clamp(64px,11vh,92px);display:flex;background:var(--inbg);color:var(--text);border:1.5px solid var(--line2);border-radius:12px;padding:4px 10px;overflow:auto;font-size:26px;cursor:text;-webkit-user-select:none;user-select:none;scrollbar-width:thin}
+.mfbox{flex:1;min-width:0;height:clamp(64px,11vh,92px);display:flex;background:var(--inbg);color:var(--text);border:1.5px solid var(--line2);border-radius:12px;padding:8px 10px;overflow:auto;font-size:26px;cursor:text;-webkit-user-select:none;user-select:none;scrollbar-width:thin}
 .mfbox>.mfield{margin:auto 0;white-space:nowrap}
 .mfbox .mcur{display:inline-block;position:relative;width:0;height:0;margin:0;border:0;vertical-align:baseline;animation:mfblink 1.05s steps(1) infinite}
 .mfbox .mcur::before{content:"";position:absolute;left:-1px;bottom:-.24em;height:1.1em;border-left:2px solid var(--line)}
@@ -1068,6 +1073,10 @@ function fillRow(row, text){ for (const c of text) rowPut(row, row.items.length,
 
 /* ===== Befehls-Vorlagen (Gleichungen-Seite): Eingabefelder = Felder, Ergebnisplätze = blasse gepunktete Kästchen ===== */
 const GH = '<span class="ghost"></span>';
+const SVGP = (vb, d, cls) => '<svg class="' + cls + '" viewBox="' + vb + '" preserveAspectRatio="none"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="miter" stroke-linecap="butt" vector-effect="non-scaling-stroke"/></svg>';
+const SIGD = 'M17.5 2.5H3L11.5 14L3 25.5H17.5M17.5 2.5V6.5M17.5 25.5V21.5', PID = 'M2 3.5H20M5.5 3.5V24.5M16.5 3.5V24.5M3 24.5H8M14 24.5H19.5';
+const BIGSG = k => k === 'sum' ? SVGP('0 0 20 28', SIGD, 'esg') : SVGP('0 0 22 28', PID, 'esg');
+const SIGSM = SVGP('0 0 20 28', SIGD, 'esg esm');
 const OPx = c => '<span class="mo">' + c + '</span>';
 const TXT = t => '<span class="mr">' + t + '</span>';
 const IT = t => '<i>' + t + '</i>';
@@ -1106,7 +1115,7 @@ Object.assign(CMD, {
   arr:{n:2, grab:1, p:[0, OPx('→'), 1], ser:s => s[0] + '→' + s[1]},
   taylor:{n:3, grab:1, p:[sl => ROWS(TXT('f(x)') + OPx('=') + sl(0), X0 + OPx('=') + sl(1) + ', ' + IT('n') + OPx('=') + sl(2) + MARR + GH + OPx('+') + GH + IT('x') + OPx('+') + '…')],
          vert:{0:[null, 1], 1:[0, null], 2:[0, null]}, ser:s => 'taylor(' + s[0] + ';x;' + s[1] + ';' + s[2] + ')'},
-  reihe:{n:3, grab:1, p:[sl => ROWS(TXT('f(x)') + OPx('=') + sl(0), X0 + OPx('=') + sl(1) + ', ' + IT('n') + OPx('=') + sl(2) + MARR + '∑ ' + GH + '(' + IT('x') + '−' + X0 + ')<span class="msp">' + IT('k') + '</span>')],
+  reihe:{n:3, grab:1, p:[sl => ROWS(TXT('f(x)') + OPx('=') + sl(0), X0 + OPx('=') + sl(1) + ', ' + IT('n') + OPx('=') + sl(2) + MARR + SIGSM + GH + '(' + IT('x') + '−' + X0 + ')<span class="msp">' + IT('k') + '</span>')],
          vert:{0:[null, 1], 1:[0, null], 2:[0, null]}, ser:s => 'reihe(' + s[0] + ';x;' + s[1] + ';' + s[2] + ')'},
   dgl:{n:1, p:[IT('y') + PRM + OPx('='), 0], ser:s => 'dgl(ableitung(y(x);x)=' + s[0].replace(/\by\b(?!\s*\()/g, 'y(x)') + ')'},
   lap:{n:1, p:[sl => '<span class="mp">' + LCAL + texDl('{') + '<span class="mpc">' + sl(0) + '</span>' + texDl('}') + '</span>'], ser:s => 'laplace(' + s[0] + ';t;s)'},
@@ -1519,8 +1528,8 @@ function edHTML(ed, opts){
         case 'abs': n = '<span class="mp"' + at + '>' + texDl('|') + '<span class="mpc">' + sl(0) + '</span>' + texDl('|') + '</span>'; break;
         case 'int': { const sg = '<svg class="eisg" viewBox="0 0 10 40" preserveAspectRatio="none"><path d="M8.8 1.5C8.2 .3 6.4 .3 5.8 2.4C5.4 4 5.2 6 5.2 9V31C5.2 34 5 36 4.6 37.6C4 39.7 2.2 39.7 1.2 38.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
           n = '<span class="eint"' + at + '><span class="eis0">' + sg + (it.a.lim ? '<span class="eis"><span>' + sl(1) + '</span><span>' + sl(0) + '</span></span>' : '') + '</span><span class="eib">' + sl(2) + '</span></span><span class="mr mdx">d</span>' + sl(3) + (it.a.num ? '<span class="mo">≈</span><span class="ghost"></span>' : ''); break; }
-        case 'sum': case 'prod': n = '<span class="mbig"' + at + '><span class="mup">' + sl(1) + '</span><span class="mop">' + (it.t === 'sum' ? '∑' : '∏') + '</span><span class="mdn">' + sl(0) + '</span></span>' + sl(2); break;
-        case 'lim': n = '<span class="mbig"' + at + '><span class="mop mr" style="font-size:1.1em">lim</span><span class="mdn">' + sl(0) + '<span class="mo">→</span>' + sl(1) + (it.a.side ? '<span class="msp">' + (it.a.side === '-' ? '−' : '+') + '</span>' : '') + '</span></span>' + sl(2); break;
+        case 'sum': case 'prod': n = '<span class="mbig ebig"' + at + '><span class="mup">' + sl(1) + '</span>' + BIGSG(it.t) + '<span class="mdn">' + sl(0) + '</span></span>' + sl(2); break;
+        case 'lim': n = '<span class="mbig ebig"' + at + '><span class="mop mr" style="font-size:1.1em">lim</span><span class="mdn">' + sl(0) + '<span class="mo">→</span>' + sl(1) + (it.a.side ? '<span class="msp">' + (it.a.side === '-' ? '−' : '+') + '</span>' : '') + '</span></span>' + sl(2); break;
         case 'der': { const dd = it.a.p ? '∂' : 'd', sn = it.a.n > 1 ? '<span class="msp">' + it.a.n + '</span>' : '';
           n = '<span class="mf"' + at + '><span class="mfn mr">' + dd + sn + sl(1) + '</span><span class="mfd mr">' + dd + sl(0) + sn + '</span></span>'; break; }
         case 'log': n = '<span class="mr fnn"' + at + '>log</span><span class="msbn">' + sl(0) + '</span><span class="mp">' + texDl('(') + '<span class="mpc">' + sl(1) + '</span>' + texDl(')') + '</span>'; break;
