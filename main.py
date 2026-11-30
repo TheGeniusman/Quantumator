@@ -162,14 +162,14 @@ KEYPADS = {
          B("=", "<EQ>", "acc")],
     ],
     "Gleichungen": [
-        [B("=", "=", "acc"), B("<", kind="op"), B(">", kind="op"), B("≤", "<=", "op"),
-         B("≥", ">=", "op"), B("löse", "loese(¦;x)")],
-        [B("System", "¦=□; □=□"), B("vereinf.", "vereinfache(¦)"), B("expand", "expandiere(¦)"),
-         B("faktor", "faktorisiere(¦)"), B("kürzen", "kuerze(¦)"), B("Partial", "partialbruch(¦;x)")],
-        [B("Nullst.", "nullstellen(¦;x)"), B("einsetz", "subs(¦;x;□)"), B("nlöse", "nloese(¦;x;□)"),
-         B("Poly÷", "polydiv(¦;□;x)"), B("Koeff.", "koeffizienten(¦;x)"), B("trigvf.", "trigvereinfache(¦)")],
-        [B("Extrema", "extrema(¦;x)"), B("Wendep", "wendepunkte(¦;x)"), B("Tangente", "tangente(¦;x;□)"),
-         B("f(x)=", "f(x)=¦"), B("g(x)=", "g(x)=¦"), B("x")],
+        [B("=", "<TPL:eq>", "acc"), B("<", "<TPL:lt>", "op"), B(">", "<TPL:gt>", "op"), B("≤", "<TPL:le>", "op"),
+         B("≥", "<TPL:ge>", "op"), B("löse", "<TPL:solve>")],
+        [B("System", "<TPL:sys>"), B("vereinf.", "<TPL:simp>"), B("expand", "<TPL:expd>"),
+         B("faktor", "<TPL:fakt>"), B("kürzen", "<TPL:kurz>"), B("Partial", "<TPL:part>")],
+        [B("Nullst.", "<TPL:nullst>"), B("einsetz", "<TPL:einz>"), B("nlöse", "<TPL:nlos>"),
+         B("Poly÷", "<TPL:pdiv>"), B("Koeff.", "<TPL:koef>"), B("trigvf.", "<TPL:trig>")],
+        [B("Extrema", "<TPL:extr>"), B("Wendep", "<TPL:wend>"), B("Tangente", "<TPL:tang>"),
+         B("f(x)=", "<TPL:fdef>"), B("g(x)=", "<TPL:gdef>"), B("x")],
     ],
     "Analysis": [
         [B("∫", "∫¦ dx", "acc"), B("∫ₐᵇ", "∫_{□}^{□} □ dx", "acc"), B("d/dx", "d/dx □"),
@@ -709,6 +709,14 @@ body.gfs.alg #galg{transform:none}
 .tex .mpw{display:inline-block}
 .tex .mdot{margin:0 .08em}
 .tex .marr{font-size:.6em;margin:0 .28em;vertical-align:.12em}
+.tex .ghost{display:inline-block;box-sizing:border-box;width:.6em;height:.92em;vertical-align:-.1em;border:1.5px dotted currentColor;border-radius:3px;opacity:.4}
+.tex .marrl{display:inline-flex;flex-direction:column;align-items:stretch;vertical-align:middle;margin:0 .22em;font-size:.55em;line-height:1;white-space:nowrap}
+.tex .marrt{text-align:center;padding:0 .25em .12em}
+.tex .marrb{display:block;height:.8em;position:relative}
+.tex .marrb::before{content:"";position:absolute;left:0;right:.1em;top:50%;border-top:1.2px solid currentColor}
+.tex .marrb::after{content:"";position:absolute;right:0;top:50%;margin-top:-.3em;border-left:.5em solid currentColor;border-top:.3em solid transparent;border-bottom:.3em solid transparent}
+.tex .mrows{display:inline-flex;flex-direction:column;align-items:flex-start;vertical-align:middle;gap:.1em}
+.tex .msys .dl{width:.5em}
 .tex .mbig{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em}
 .tex .mbig .mop{font-size:1.7em;line-height:1}
 .tex .mbig .mup,.tex .mbig .mdn{font-size:.68em;line-height:1.15}
@@ -1041,13 +1049,58 @@ const NDEF = {frac:2, sqrt:2, sup:1, sub:1, abs:1, int:4, sum:3, prod:3, lim:3, 
 const newRow = (owner, slot) => ({items:[], owner:owner || null, slot:slot || 0, id:++_rid});
 function mkNode(t, a){
   const node = {t, a:a || {}, s:[], id:++_rid, row:null};
-  const n = t === 'mat' ? node.a.r * node.a.c : t === 'fn' ? (node.a.n || 1) : NDEF[t];
+  const n = t === 'mat' ? node.a.r * node.a.c : t === 'fn' ? (node.a.n || 1) : t === 'tpl' ? CMD[node.a.k].n : NDEF[t];
   for (let i = 0; i < n; i++) node.s.push(newRow(node, i));
   return node;
 }
 const mkChar = c => ({t:'c', v:c});
 function rowPut(row, idx, it){ row.items.splice(idx, 0, it); if (it.t !== 'c') it.row = row; }
 function fillRow(row, text){ for (const c of text) rowPut(row, row.items.length, mkChar(c)); return row; }
+
+/* ===== Befehls-Vorlagen (Gleichungen-Seite): Eingabefelder = Felder, Ergebnisplätze = blasse gepunktete Kästchen ===== */
+const GH = '<span class="ghost"></span>';
+const OPx = c => '<span class="mo">' + c + '</span>';
+const TXT = t => '<span class="mr">' + t + '</span>';
+const IT = t => '<i>' + t + '</i>';
+const ARR = t => '<span class="marrl"><span class="marrt">' + t + '</span><span class="marrb"></span></span>';
+const MARR = '<span class="mo marr">▸</span>';
+const FR = (a, b) => '<span class="mf"><span class="mfn">' + a + '</span><span class="mfd">' + b + '</span></span>';
+const X0 = '<i>x</i><span class="msbn">0</span>';
+const ROWS = (...r) => '<span class="mrows">' + r.map(x => '<span class="mcv">' + x + '</span>').join('') + '</span>';
+const relT = (op, ser) => ({n:2, grab:1, p:[0, OPx(op), 1], ser:s => s[0] + ser + s[1]});
+const CMD = {
+  eq:relT('=', '='), lt:relT('&lt;', '<'), gt:relT('&gt;', '>'), le:relT('≤', '<='), ge:relT('≥', '>='),
+  solve:{n:2, grab:1, p:[0, OPx('='), 1, MARR, IT('x')], ser:s => 'loese(' + s[0] + '=' + s[1] + ';x)'},
+  sys:{n:4, p:[sl => '<span class="mp msys">' + texDl('{') + ROWS(sl(0) + OPx('=') + sl(1), sl(2) + OPx('=') + sl(3)) + '</span>'],
+       vert:{0:[null, 2], 1:[null, 3], 2:[0, null], 3:[1, null]}, ser:s => s[0] + '=' + s[1] + '; ' + s[2] + '=' + s[3]},
+  simp:{n:1, grab:1, p:[0, ARR('vereinf.')], ser:s => 'vereinfache(' + s[0] + ')'},
+  expd:{n:1, grab:1, p:[0, ARR('expand')], ser:s => 'expandiere(' + s[0] + ')'},
+  fakt:{n:1, grab:1, p:[0, OPx('='), '(', GH, ')(', GH, ')'], ser:s => 'faktorisiere(' + s[0] + ')'},
+  kurz:{n:2, p:[sl => FR(sl(0), sl(1)), ARR('kürzen')], ser:s => 'kuerze(((' + s[0] + ')/(' + s[1] + ')))', vert:{0:[null, 1], 1:[0, null]}},
+  part:{n:2, p:[sl => FR(sl(0), sl(1)), OPx('='), FR(GH, GH), OPx('+'), FR(GH, GH)], ser:s => 'partialbruch(((' + s[0] + ')/(' + s[1] + '));x)', vert:{0:[null, 1], 1:[0, null]}},
+  nullst:{n:1, grab:1, p:[0, OPx('='), '0', MARR, IT('x') + OPx('=') + GH], ser:s => 'nullstellen(' + s[0] + ';x)'},
+  einz:{n:2, grab:1, p:[0, texDl('|'), sl => '<span class="msbn">' + IT('x') + '=' + sl(1) + '</span>'], ser:s => 'subs(' + s[0] + ';x;' + s[1] + ')'},
+  nlos:{n:2, grab:1, p:[0, OPx('='), '0, ', X0, OPx('='), 1, MARR, IT('x') + OPx('≈') + GH], ser:s => 'nloese(' + s[0] + ';x;' + s[1] + ')'},
+  pdiv:{n:2, grab:1, p:[0, OPx('÷'), 1, ARR('Q, R')], ser:s => 'polydiv(' + s[0] + ';' + s[1] + ';x)'},
+  koef:{n:1, grab:1, p:[0, ARR('Koeff.'), '[' + GH + ', ' + GH + ', …]'], ser:s => 'koeffizienten(' + s[0] + ';x)'},
+  trig:{n:1, grab:1, p:[0, ARR('sin/cos')], ser:s => 'trigvereinfache(' + s[0] + ')'},
+  extr:{n:1, grab:1, p:[TXT('f(x)') + OPx('='), 0, ARR('f′(x)=0')], ser:s => 'extrema(' + s[0] + ';x)'},
+  wend:{n:1, grab:1, p:[TXT('f(x)') + OPx('='), 0, ARR('f″(x)=0')], ser:s => 'wendepunkte(' + s[0] + ';x)'},
+  tang:{n:2, grab:1, p:[sl => ROWS(TXT('f(x)') + OPx('=') + sl(0), X0 + OPx('=') + sl(1) + MARR + IT('y') + OPx('=') + GH + IT('x') + OPx('+') + GH)], vert:{0:[null, 1], 1:[0, null]},
+        ser:s => 'tangente(' + s[0] + ';x;' + s[1] + ')'},
+  fdef:{n:1, p:[TXT('f(x)') + OPx('='), 0], ser:s => 'f(x)=' + s[0]},
+  gdef:{n:1, p:[TXT('g(x)') + OPx('='), 0], ser:s => 'g(x)=' + s[0]},
+};
+function edTpl(ed, k){              // Vorlage einfügen; Vorhandenes links vom Cursor wird in das erste Feld übernommen (Casio-Stil)
+  const T = CMD[k]; edBeforeInsert(ed, 'op');
+  const node = mkNode('tpl', {k}), {row, idx} = ed.cur;
+  const taken = (T.grab && idx > 0) ? row.items.splice(0, idx) : [];
+  taken.forEach(x => rowPut(node.s[0], node.s[0].items.length, x));
+  const at = taken.length ? 0 : idx; rowPut(row, at, node);
+  if (!taken.length) ed.cur = {row:node.s[0], idx:0};
+  else if (node.s.length > 1) ed.cur = {row:node.s[1], idx:0};
+  else ed.cur = {row:row, idx:at + 1};
+}
 function relink(row){
   row.items.forEach(it => { if (it.t !== 'c'){ it.row = row; it.s.forEach((r, i) => { r.owner = it; r.slot = i; relink(r); }); } });
   return row;
@@ -1094,7 +1147,7 @@ function edVert(ed, dir){          // dir: -1 = hoch, +1 = runter
       const c = o.a.c, r = Math.floor(row.slot / c), col = row.slot % c, nr = r + dir;
       if (nr >= 0 && nr < o.a.r){ const t = o.s[nr * c + col]; ed.cur = {row:t, idx:Math.min(idx, t.items.length)}; return; }
     } else {
-      const m = VERT[o.t] && VERT[o.t][row.slot];
+      const vt = o.t === 'tpl' ? CMD[o.a.k].vert : VERT[o.t], m = vt && vt[row.slot];
       const to = m ? m[dir < 0 ? 0 : 1] : null;
       if (to !== null && to !== undefined && !(o.t === 'sqrt' && !o.a.idx)){ const t = o.s[to]; ed.cur = {row:t, idx:Math.min(idx, t.items.length)}; return; }
     }
@@ -1286,6 +1339,7 @@ function serRow(row){
       case 'pow': out += '(' + S[0] + ')^(' + S[1] + ')'; break;
       case 'cart': out += '((' + S[0] + ')+(' + S[1] + ')*i)'; break;
       case 'eiphi': out += 'e^(i*(' + S[0] + '))'; break;
+      case 'tpl': out += CMD[it.a.k].ser(S); break;
       case 'floor': out += 'boden(' + S[0] + ')'; break;
       case 'ceil': out += 'decke(' + S[0] + ')'; break;
       case 'mat': { const c = it.a.c, rows = []; for (let r = 0; r < it.a.r; r++){ const cells = []; for (let k = 0; k < c; k++) cells.push('(' + S[r * c + k] + ')'); rows.push('[' + cells.join(';') + ']'); } out += 'matrix([' + rows.join(';') + '])'; break; }
@@ -1449,6 +1503,7 @@ function edHTML(ed, opts){
         case 'pow': n = '<span class="mpw"' + at + '>' + sl(0) + '</span><span class="msp">' + sl(1) + '</span>'; break;
         case 'cart': n = '<span class="mcv"' + at + '>' + sl(0) + '<span class="mo">+</span>' + sl(1) + '<i>i</i></span>'; break;
         case 'eiphi': n = '<span class="mch mv"' + at + '><i>e</i></span><span class="msp"><i>i</i><span class="mdot">·</span>' + sl(0) + '</span>'; break;
+        case 'tpl': { const T = CMD[it.a.k]; n = '<span class="mcv"' + at + '>' + T.p.map(x => typeof x === 'number' ? sl(x) : typeof x === 'function' ? x(sl) : x).join('') + '</span>'; break; }
         case 'floor': n = '<span class="mp"' + at + '>' + texDl('⌊') + '<span class="mpc">' + sl(0) + '</span>' + texDl('⌋') + '</span>'; break;
         case 'ceil': n = '<span class="mp"' + at + '>' + texDl('⌈') + '<span class="mpc">' + sl(0) + '</span>' + texDl('⌉') + '</span>'; break;
         case 'mat': { let t = '<table class="mtb">'; for (let r = 0; r < it.a.r; r++){ t += '<tr>'; for (let c = 0; c < it.a.c; c++) t += '<td>' + sl(r * it.a.c + c) + '</td>'; t += '</tr>'; } t += '</table>'; n = '<span class="mp"' + at + '>' + texDl('[') + '<span class="mpc">' + t + '</span>' + texDl(']') + '</span>'; break; }
@@ -1459,7 +1514,7 @@ function edHTML(ed, opts){
   }
   return '<span class="tex mfield">' + rowH(ed.root) + '</span>';
 }
-function texDl(ch){ const d = ({'|':'M5 0V40','[':'M8 1H2.5V39H8',']':'M2 1H7.5V39H2','(':'M8.5 1C2 10 2 30 8.5 39',')':'M1.5 1C8 10 8 30 1.5 39','⌊':'M2.5 0V39H8','⌋':'M7.5 0V39H2','⌈':'M2.5 40V1H8','⌉':'M7.5 40V1H2'})[ch]; return '<svg class="dl' + (ch === '|' ? ' thin' : '') + '" viewBox="0 0 10 40" preserveAspectRatio="none"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>'; }
+function texDl(ch){ const d = ({'|':'M5 0V40','[':'M8 1H2.5V39H8',']':'M2 1H7.5V39H2','(':'M8.5 1C2 10 2 30 8.5 39',')':'M1.5 1C8 10 8 30 1.5 39','⌊':'M2.5 0V39H8','⌋':'M7.5 0V39H2','⌈':'M2.5 40V1H8','⌉':'M7.5 40V1H2','{':'M8 1Q4 1 4 6V16Q4 20 1 20Q4 20 4 24V34Q4 39 8 39'})[ch]; return '<svg class="dl' + (ch === '|' ? ' thin' : '') + '" viewBox="0 0 10 40" preserveAspectRatio="none"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>'; }
 /* Klick/Tipp auf die Darstellung -> Cursor setzen */
 function edHit(ed, target, clientX){
   let el = target;
@@ -1543,6 +1598,8 @@ const ACT = {
   '<EXPE>':() => { edInsertChar(ED, 'e'); edSup(ED, null); }, '<TEN>':() => { edInsertText(ED, '10'); edSup(ED, null); },
 };
 function press(s){
+  const tm = /^<TPL:(\w+)>$/.exec(s);
+  if (tm){ edTpl(ED, tm[1]); mfRender(); return; }
   const fm = /^<FN:([^:]+):([^:]+):(\d)>$/.exec(s);
   if (fm){ edFn(ED, fm[1], fm[2], +fm[3]); mfRender(); return; }
   if (ACT[s]){ ACT[s](); mfRender(); return; }
