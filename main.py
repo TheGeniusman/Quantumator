@@ -2575,6 +2575,7 @@ function draw(){
 }
 
 /* Zeichnen – 3D (unbegrenztes Koordinatensystem: Verschieben + Zoomen wie in 2D; Cache + adaptive Auflösung für flüssiges Arbeiten am Handy) */
+let last3v = null, spec3Scr = [];
 let s3 = {key:'', list:[]}, spec3 = [], spec3Key = '', spec3T = null, sel3 = null, last3 = null, pal3 = [], pal3Key = '', bufs = {px:new Float32Array(0), py:new Float32Array(0)};
 const surfList = () => { const a = []; items.forEach((it, i) => { if (it.vis && it.c && it.res && it.res.kind === 'surface') a.push({f:it.c.js, key:it.res.js, i}); }); return a; };
 function scheduleSpec3(key, surf){
@@ -2602,17 +2603,24 @@ function draw3D(){
   const cyw = Math.cos(view3.yaw), syw = Math.sin(view3.yaw), cp = Math.cos(view3.pitch), spp = Math.sin(view3.pitch);
   const tmp = [0, 0];
   const proj = (x, y, z) => { const dx = x - tx, dy = y - ty, dz = Math.max(zlo, Math.min(zhi, z)) * fz - zc; tmp[0] = cx + (dx * cyw - dy * syw) * sc; tmp[1] = cy - ((dx * syw + dy * cyw) * spp + dz * cp) * sc; return tmp; };
-  const stp = niceStep(2 * R, 8), tol = stp * 1e-9;
+  /* sichtbarer Bereich der Grundebene: die vier Bildschirmecken rückwärts projiziert -> Raster und Achsen füllen die ganze Fläche */
+  const dz0 = Math.max(zlo, Math.min(zhi, 0)) * fz - zc, sppE = (spp < 0 ? -1 : 1) * Math.max(Math.abs(spp), .15);
+  let gx0 = tx - R, gx1 = tx + R, gy0 = ty - R, gy1 = ty + R;
+  [[0, 0], [W, 0], [0, H], [W, H]].forEach(([qx, qy]) => { const u = (qx - cx) / sc, w = ((cy - qy) / sc - dz0 * cp) / sppE, ax = tx + u * cyw + w * syw, ay = ty - u * syw + w * cyw;
+    gx0 = Math.min(gx0, ax); gx1 = Math.max(gx1, ax); gy0 = Math.min(gy0, ay); gy1 = Math.max(gy1, ay); });
+  last3v = {cx, cy, sc, cyw, syw, cp, spp:sppE, tx, ty, dz0};
+  let stp = niceStep(2 * R, 8); if ((gx1 - gx0) / stp > 150 || (gy1 - gy0) / stp > 150) stp = niceStep(Math.max(gx1 - gx0, gy1 - gy0), 60);
+  const tol = stp * 1e-9;
   /* Bodenraster (z = 0) */
   ctx.lineWidth = 1; ctx.strokeStyle = COL.line2; ctx.globalAlpha = .5; ctx.beginPath();
-  for (let v = Math.ceil((tx - R) / stp) * stp; v <= tx + R + tol; v += stp){ let a = proj(v, ty - R, 0); ctx.moveTo(a[0], a[1]); a = proj(v, ty + R, 0); ctx.lineTo(a[0], a[1]); }
-  for (let v = Math.ceil((ty - R) / stp) * stp; v <= ty + R + tol; v += stp){ let a = proj(tx - R, v, 0); ctx.moveTo(a[0], a[1]); a = proj(tx + R, v, 0); ctx.lineTo(a[0], a[1]); }
+  for (let v = Math.ceil(gx0 / stp) * stp; v <= gx1 + tol; v += stp){ let a = proj(v, gy0, 0); ctx.moveTo(a[0], a[1]); a = proj(v, gy1, 0); ctx.lineTo(a[0], a[1]); }
+  for (let v = Math.ceil(gy0 / stp) * stp; v <= gy1 + tol; v += stp){ let a = proj(gx0, v, 0); ctx.moveTo(a[0], a[1]); a = proj(gx1, v, 0); ctx.lineTo(a[0], a[1]); }
   ctx.stroke(); ctx.globalAlpha = 1;
   /* Achsen */
   const zA = Math.min(zlo, 0), zB = Math.max(zhi, 0), zpad = (zB - zA) * .1;
   ctx.lineWidth = 2; ctx.strokeStyle = COL.line; ctx.beginPath();
-  let a = proj(tx - R, 0, 0); ctx.moveTo(a[0], a[1]); a = proj(tx + R, 0, 0); ctx.lineTo(a[0], a[1]);
-  a = proj(0, ty - R, 0); ctx.moveTo(a[0], a[1]); a = proj(0, ty + R, 0); ctx.lineTo(a[0], a[1]);
+  let a = proj(gx0, 0, 0); ctx.moveTo(a[0], a[1]); a = proj(gx1, 0, 0); ctx.lineTo(a[0], a[1]);
+  a = proj(0, gy0, 0); ctx.moveTo(a[0], a[1]); a = proj(0, gy1, 0); ctx.lineTo(a[0], a[1]);
   a = proj(0, 0, zA - zpad); ctx.moveTo(a[0], a[1]); a = proj(0, 0, zB + zpad); ctx.lineTo(a[0], a[1]); ctx.stroke();
   /* Flächen: von hinten nach vorn (ohne Sortieren) */
   if (bufs.px.length < n1 * n1){ bufs.px = new Float32Array(n1 * n1); bufs.py = new Float32Array(n1 * n1); }
@@ -2642,13 +2650,14 @@ function draw3D(){
   ctx.font = '10px system-ui'; ctx.fillStyle = COL.dim;
   const lab = (t, x, y, z, dx, dy) => { const q = proj(x, y, z); if (q[0] > -20 && q[0] < W + 20 && q[1] > -10 && q[1] < H + 10) ctx.fillText(t, q[0] + dx, q[1] + dy); };
   const sx = niceStep(2 * R, 6), sz = niceStep(zB - zA, 5);
-  for (let v = Math.ceil((tx - R) / sx) * sx; v <= tx + R + sx * 1e-9; v += sx) if (Math.abs(v) > sx / 2) lab(fmt2(v), v, 0, 0, 3, 12);
-  for (let v = Math.ceil((ty - R) / sx) * sx; v <= ty + R + sx * 1e-9; v += sx) if (Math.abs(v) > sx / 2) lab(fmt2(v), 0, v, 0, 3, 12);
+  for (let v = Math.ceil(gx0 / sx) * sx; v <= gx1 + sx * 1e-9; v += sx) if (Math.abs(v) > sx / 2) lab(fmt2(v), v, 0, 0, 3, 12);
+  for (let v = Math.ceil(gy0 / sx) * sx; v <= gy1 + sx * 1e-9; v += sx) if (Math.abs(v) > sx / 2) lab(fmt2(v), 0, v, 0, 3, 12);
   for (let v = Math.ceil(zA / sz) * sz; v <= zB + sz * 1e-9; v += sz) if (Math.abs(v) > sz / 2) lab(fmt2(v), 0, 0, v, 5, 3);
   ctx.fillStyle = COL.line; ctx.font = 'italic bold 13px system-ui';
   lab('x', tx + R, 0, 0, 6, 4); lab('y', 0, ty + R, 0, 6, 4); lab('z', 0, 0, zB + zpad, 6, -2);
   /* Besondere Punkte (Hoch-/Tiefpunkt, Wert bei 0) und Auswahl */
-  if (GST.sp){ spec3.forEach(p => { const q = proj(p.x, p.y, p.z); dot(q[0], q[1], TYPEC[p.t] || '#888', 5); }); scheduleSpec3(key, surf); }
+  spec3Scr = [];
+  if (GST.sp){ spec3.forEach(p => { const q = proj(p.x, p.y, p.z); spec3Scr.push({p, sx:q[0], sy:q[1]}); dot(q[0], q[1], TYPEC[p.t] || '#888', 5); }); scheduleSpec3(key, surf); }
   if (sel3){ const q = proj(sel3.x, sel3.y, sel3.z); ctx.beginPath(); ctx.arc(q[0], q[1], 8, 0, 2 * Math.PI); ctx.lineWidth = 2.5; ctx.strokeStyle = COL.text; ctx.stroke(); dot(q[0], q[1], COL.line, 4); }
   if (!surf.length){ ctx.fillStyle = COL.dim; ctx.font = '13px system-ui'; ctx.textAlign = 'center'; ctx.fillText('Objekt eingeben:  z=sin(x)*cos(y)', W / 2, 24); ctx.textAlign = 'start'; }
 }
@@ -2678,6 +2687,16 @@ function pick3(px, py, maxd){
     const dx = L.px[i * n1 + j] - px, dy = L.py[i * n1 + j] - py, d = dx * dx + dy * dy; if (d < bd){ bd = d; best = {x:L.tx - L.R + 2 * L.R * i / N, y:L.ty - L.R + 2 * L.R * j / N, z, sx:L.px[i * n1 + j], sy:L.py[i * n1 + j]}; } }
   return best;
 }
+function ground3(px, py){ const v = last3v; if (!v) return null; const u = (px - v.cx) / v.sc, w = ((v.cy - py) / v.sc - v.dz0 * v.cp) / v.spp;
+  return {x:v.tx + u * v.cyw + w * v.syw, y:v.ty - u * v.syw + w * v.cyw, z:0, sx:px, sy:py}; }
+function tap3(px, py){
+  if (GST.sp){ let bp = null, bd = 26; spec3Scr.forEach(q => { const d = Math.hypot(q.sx - px, q.sy - py); if (d < bd){ bd = d; bp = q; } });
+    if (bp){ const p = bp.p; sel3 = {x:p.x, y:p.y, z:p.z, sx:bp.sx, sy:bp.sy};
+      showTip(bp.sx, bp.sy, (TYPEN[p.t] ? TYPEN[p.t] + ' ' : '') + '(' + fmt2(p.x) + ' | ' + fmt2(p.y) + ' | ' + fmt2(p.z) + ')'); buzz(8); requestDraw(); return; } }
+  if (pick3(px, py, 44)){ show3(px, py, 44); return; }
+  const g = ground3(px, py); if (!g){ hideTip(); requestDraw(); return; }
+  sel3 = g; showTip(px, py, '(' + fmt2(g.x) + ' | ' + fmt2(g.y) + ' | 0)'); requestDraw();
+}
 function show3(px, py, maxd){ const r = pick3(px, py, maxd); if (!r){ hideTip(); requestDraw(); return; } sel3 = r; showTip(r.sx, r.sy, '(' + fmt2(r.x) + ' | ' + fmt2(r.y) + ' | ' + fmt2(r.z) + ')'); requestDraw(); }
 /* Spur: funktioniert für JEDE Kurvenart – das dem Finger nächste Objekt wird festgehalten */
 const TR = {items:[], idx:-1, segs:new Map(), g:null};
@@ -2695,7 +2714,7 @@ function tap(px, py){
   if (now - lastTap.t < 320 && Math.hypot(px - lastTap.x, py - lastTap.y) < 30){ lastTap.t = 0; GST.d3 ? resetView3() : autoFit(); return; }
   lastTap = {t:now, x:px, y:py};
   if (GST.tr) return;
-  if (GST.d3){ show3(px, py, 44); return; }
+  if (GST.d3){ tap3(px, py); return; }
   let best = null, bd = 26;
   specials.forEach(p => { const d = Math.hypot(X(p.x) - px, Y(p.y) - py); if (d < bd){ bd = d; best = {x:p.x, y:p.y, t:(TYPEN[p.t] || '') + ' ' + coordText(p.x, p.y)}; } });
   items.forEach(it => { if (it.vis && it.c && it.res.kind === 'point'){ const x = evalAt(it.c.jx,0,0,0,P), y = evalAt(it.c.jy,0,0,0,P), d = Math.hypot(X(x) - px, Y(y) - py); if (d < bd){ bd = d; best = {x, y, t:(it.res.label ? it.res.label + ' ' : '') + coordText(x, y)}; } } });
