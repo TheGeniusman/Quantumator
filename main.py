@@ -182,14 +182,14 @@ KEYPADS = {
          B("x"), B("y"), B("t")],
     ],
     "Matrix": [
-        [B("Matrix", "matrix([[¦;□];[□;□]])"), B("Vektor", "vektor(¦;□;□)"), B("det", "det(¦)"),
-         B("A⁻¹", "inv(¦)"), B("Aᵀ", "transp(¦)"), B("Rang", "rang(¦)")],
-        [B("Spur", "spur(¦)"), B("λ", "eigenwerte(¦)"), B("v⃗", "eigenvektoren(¦)"),
-         B("LGS", "lgs(¦;□)"), B("RREF", "rref(¦)"), B("Kern", "nullraum(¦)")],
-        [B("a·b", "skalar(¦;□)"), B("a×b", "kreuz(¦;□)"), B("‖v‖", "norm(¦)"),
-         B("∠", "winkel(¦;□)"), B("E", "einheitsmatrix(¦)"), B("0", "nullmatrix(¦;□)")],
-        [B("A"), B("B"), B("A·B", "*", "op"), B("A^-1", "^-1", "op"),
-         B("A=", "A=matrix([[¦]])"), B("B=", "B=matrix([[¦]])")],
+        [B("Matrix", "<MAT>"), B("Vektor", "<VEC>"), B("det", "<DETM>"),
+         B("A⁻¹", "<TPL:minv>"), B("Aᵀ", "<TPL:mtr>"), B("Rang", "<FN:rg:rang:1>")],
+        [B("Spur", "<FN:tr:spur:1>"), B("λ", "<TPL:eigval>"), B("vλ", "<TPL:eigvec>"),
+         B("LGS", "<TPL:lgs>"), B("RREF", "<FN:rref:rref:1>"), B("Kern", "<FN:ker:nullraum:1>")],
+        [B("a·b", "<TPL:dot>"), B("a×b", "<TPL:cross>"), B("‖v‖", "<TPL:norm>"),
+         B("∠", "<TPL:ang>"), B("E", "<TPL:ident>"), B("0", "<TPL:zero>")],
+        [B("A"), B("B"), B("A·B", "<TPL:mmul>", "op"), B("A⁻¹", "<TPL:minv>", "op"),
+         B("A=", "<TPL:aset>"), B("B=", "<TPL:bset>")],
     ],
     "Zahlen": [
         [B("ggT", "ggT(¦;□)"), B("kgV", "kgV(¦;□)"), B("mod", "rest(¦;□)"),
@@ -730,6 +730,10 @@ body.gfs.alg #galg{transform:none}
 .tex .ebig .mdn{margin-top:.1em}
 .tex .esg{display:block;width:1.05em;height:1.55em;overflow:visible}
 .tex .esg.esm{display:inline-block;width:.62em;height:.95em;vertical-align:-.12em;margin-right:.1em}
+.mfbox .mtb td{padding:.07em .4em}
+.tex .mvec{position:relative;display:inline-block}
+.tex .mvec::before{content:"";position:absolute;left:.02em;right:.06em;top:.1em;border-top:1.2px solid currentColor}
+.tex .mvec::after{content:"";position:absolute;right:0;top:.1em;margin-top:-.15em;border-left:.22em solid currentColor;border-top:.15em solid transparent;border-bottom:.15em solid transparent}
 .tex .mcal{font-family:"Cambria Math","STIX Two Math","Noto Sans Math","Noto Sans Symbols",serif;font-style:normal;margin-right:.04em}
 .tex .mbig{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em}
 .tex .mbig .mop{font-size:1.7em;line-height:1}
@@ -1123,6 +1127,25 @@ Object.assign(CMD, {
   nabla:{n:1, p:[TXT('∇'), 0], ser:s => 'gradient(' + s[0] + ';x;y)'},
   yp:{n:1, grab:1, p:[sl => '<span class="mp">' + texDl('(') + '<span class="mpc">' + sl(0) + '</span>' + texDl(')') + '</span>' + PRM], ser:s => 'ableitung(' + s[0] + ';x)'},
 });
+const PAR = h => '<span class="mp">' + texDl('(') + '<span class="mpc">' + h + '</span>' + texDl(')') + '</span>';
+const MICON = (a, b, c, d) => '<span class="mp">' + texDl('[') + '<span class="mpc"><table class="mtb"><tr><td>' + a + '</td><td>' + b + '</td></tr><tr><td>' + c + '</td><td>' + d + '</td></tr></table></span>' + texDl(']') + '</span>';
+Object.assign(CMD, {
+  minv:{n:1, grab:1, p:[0, '<span class="msp">−1</span>'], ser:s => 'inv(' + s[0] + ')'},
+  mtr:{n:1, grab:1, p:[0, '<span class="msp">T</span>'], ser:s => 'transp(' + s[0] + ')'},
+  eigval:{n:1, grab:1, p:[sl => ROWS(TXT('det') + PAR(sl(0) + OPx('−') + IT('λ') + TXT('E')) + OPx('=') + '0', MARR + IT('λ') + OPx('=') + GH)], ser:s => 'eigenwerte(' + s[0] + ')'},
+  eigvec:{n:1, grab:1, p:['<span class="mvec"><i>v</i></span>', sl => PAR(sl(0))], ser:s => 'eigenvektoren(' + s[0] + ')'},
+  lgs:{n:4, p:[sl => '<span class="mp msys">' + texDl('{') + ROWS(sl(0) + OPx('=') + sl(1), sl(2) + OPx('=') + sl(3)) + '</span>'],
+       vert:{0:[null, 2], 1:[null, 3], 2:[0, null], 3:[1, null]}, ser:s => s[0] + '=' + s[1] + '; ' + s[2] + '=' + s[3]},
+  dot:{n:2, grab:1, p:[0, OPx('·'), 1], ser:s => 'skalar(' + s[0] + ';' + s[1] + ')'},
+  cross:{n:2, grab:1, p:[0, OPx('×'), 1], ser:s => 'kreuz(' + s[0] + ';' + s[1] + ')'},
+  norm:{n:1, p:[sl => '<span class="mp">' + texDl('|') + texDl('|') + '<span class="mpc">' + sl(0) + '</span>' + texDl('|') + texDl('|') + '</span>'], ser:s => 'norm(' + s[0] + ')'},
+  ang:{n:2, p:[TXT('∠'), sl => PAR(sl(0) + OPx(',') + sl(1))], ser:s => 'winkel(' + s[0] + ';' + s[1] + ')'},
+  ident:{n:1, p:[MICON(1, 0, 0, 1), sl => '<span class="msbn">' + sl(0) + '</span>'], ser:s => 'einheitsmatrix(' + s[0] + ')'},
+  zero:{n:2, p:[MICON(0, 0, 0, 0), sl => '<span class="msbn">' + sl(0) + OPx('×') + sl(1) + '</span>'], ser:s => 'nullmatrix(' + s[0] + ';' + s[1] + ')'},
+  mmul:{n:2, grab:1, p:[0, OPx('·'), 1], ser:s => '(' + s[0] + ')*(' + s[1] + ')'},
+  aset:{n:1, p:[IT('A') + OPx('='), 0], ser:s => 'A=' + s[0]},
+  bset:{n:1, p:[IT('B') + OPx('='), 0], ser:s => 'B=' + s[0]},
+});
 function edTpl(ed, k){              // Vorlage einfügen; Vorhandenes links vom Cursor wird in das erste Feld übernommen (Casio-Stil)
   const T = CMD[k]; edBeforeInsert(ed, 'op');
   const node = mkNode('tpl', {k}), {row, idx} = ed.cur;
@@ -1271,6 +1294,9 @@ function edStruct(ed, kind){
     case 'der2': node = mkNode('der', {n:2}); fillRow(node.s[0], 'x'); return edInsertNode(ed, node, 1);
     case 'pder': node = mkNode('der', {n:1, p:true}); fillRow(node.s[0], 'x'); return edInsertNode(ed, node, 1);
     case 'logb': return edInsertNode(ed, mkNode('log'), 0);
+    case 'mat': { const m = matOf(ed); if (m){ edMatGrow(ed, m.a.fn === 'vektor' ? 'row' : 'col'); return; } return edInsertNode(ed, mkNode('mat', {r:2, c:2, br:'['}), 0); }
+    case 'vec': { const m = matOf(ed); if (m){ edMatGrow(ed, 'row'); return; } return edInsertNode(ed, mkNode('mat', {r:3, c:1, br:'(', fn:'vektor'}), 0); }
+    case 'detm': { const m = matOf(ed); if (m){ edMatGrow(ed, 'row'); if (m.a.fn === 'det') edMatGrow(ed, 'col'); return; } return edInsertNode(ed, mkNode('mat', {r:2, c:2, br:'|', fn:'det'}), 0); }
     case 'conj': return edInsertNode(ed, mkNode('conj'), 0);
     case 'polar': return edInsertNode(ed, mkNode('conv', {label:'r∠φ', ser:'polar'}), 0);
     case 'kart': return edInsertNode(ed, mkNode('conv', {label:'a+bi', ser:'kart'}), 0);
@@ -1301,6 +1327,7 @@ function edRecipRoot(ed){           // 1 / ⁿ√☐ : Bruch mit 1 im Zähler un
   fillRow(f.s[0], '1'); rowPut(f.s[1], 0, q); rowPut(ed.cur.row, ed.cur.idx, f);
   ed.cur = {row:q.s[1], idx:0};
 }
+function matOf(ed){ let row = ed.cur.row; while (row){ const o = row.owner; if (o && o.t === 'mat') return o; row = o ? o.row : null; } return null; }
 function edMatGrow(ed, what){          // Zeile / Spalte hinzufügen (Cursor muss in einer Matrix stehen)
   let row = ed.cur.row; while (row && !(row.owner && row.owner.t === 'mat')) row = row.owner ? row.owner.row : null;
   if (!row) return false;
@@ -1377,7 +1404,7 @@ function serRow(row){
       case 'tpl': out += CMD[it.a.k].ser(S); break;
       case 'floor': out += 'boden(' + S[0] + ')'; break;
       case 'ceil': out += 'decke(' + S[0] + ')'; break;
-      case 'mat': { const c = it.a.c, rows = []; for (let r = 0; r < it.a.r; r++){ const cells = []; for (let k = 0; k < c; k++) cells.push('(' + S[r * c + k] + ')'); rows.push('[' + cells.join(';') + ']'); } out += 'matrix([' + rows.join(';') + '])'; break; }
+      case 'mat': { const c = it.a.c, rows = []; for (let r = 0; r < it.a.r; r++){ const cells = []; for (let k = 0; k < c; k++) cells.push('(' + S[r * c + k] + ')'); rows.push('[' + cells.join(';') + ']'); } const mx = 'matrix([' + rows.join(';') + '])'; out += it.a.fn === 'det' ? 'det(' + mx + ')' : it.a.fn === 'vektor' ? 'vektor(' + S.join(';') + ')' : mx; break; }
     }
   }
   return out;
@@ -1543,7 +1570,9 @@ function edHTML(ed, opts){
         case 'tpl': { const T = CMD[it.a.k]; n = '<span class="mcv"' + at + '>' + T.p.map(x => typeof x === 'number' ? sl(x) : typeof x === 'function' ? x(sl) : x).join('') + '</span>'; break; }
         case 'floor': n = '<span class="mp"' + at + '>' + texDl('⌊') + '<span class="mpc">' + sl(0) + '</span>' + texDl('⌋') + '</span>'; break;
         case 'ceil': n = '<span class="mp"' + at + '>' + texDl('⌈') + '<span class="mpc">' + sl(0) + '</span>' + texDl('⌉') + '</span>'; break;
-        case 'mat': { let t = '<table class="mtb">'; for (let r = 0; r < it.a.r; r++){ t += '<tr>'; for (let c = 0; c < it.a.c; c++) t += '<td>' + sl(r * it.a.c + c) + '</td>'; t += '</tr>'; } t += '</table>'; n = '<span class="mp"' + at + '>' + texDl('[') + '<span class="mpc">' + t + '</span>' + texDl(']') + '</span>'; break; }
+        case 'mat': { let t = '<table class="mtb">'; for (let r = 0; r < it.a.r; r++){ t += '<tr>'; for (let c = 0; c < it.a.c; c++) t += '<td>' + sl(r * it.a.c + c) + '</td>'; t += '</tr>'; } t += '</table>';
+          const bl = it.a.br === '(' ? '(' : it.a.br === '|' ? '|' : '[', brr = it.a.br === '(' ? ')' : it.a.br === '|' ? '|' : ']';
+          n = '<span class="mp"' + at + '>' + texDl(bl) + '<span class="mpc">' + t + '</span>' + texDl(brr) + '</span>'; break; }
       }
       h += n; prev = 'val';
     }
@@ -1633,6 +1662,7 @@ const ACT = {
   '<CART>':() => edStruct(ED, 'cart'), '<EIPHI>':() => edStruct(ED, 'eiphi'), '<ROOTALL>':() => edStruct(ED, 'rootall'), '<POW>':() => edPow(ED), '<RECIP>':() => edRecipRoot(ED),
   '<INT>':() => edStruct(ED, 'int'), '<INTD>':() => edStruct(ED, 'intd'), '<INTN>':() => edStruct(ED, 'intn'), '<DER>':() => edStruct(ED, 'der'), '<DER2>':() => edStruct(ED, 'der2'), '<PDER>':() => edStruct(ED, 'pder'),
   '<SUM>':() => edStruct(ED, 'sum'), '<PROD>':() => edStruct(ED, 'prod'), '<LIM>':() => edStruct(ED, 'lim'), '<LIMP>':() => edStruct(ED, 'limp'), '<LIMM>':() => edStruct(ED, 'limm'),
+  '<MAT>':() => edStruct(ED, 'mat'), '<VEC>':() => edStruct(ED, 'vec'), '<DETM>':() => edStruct(ED, 'detm'),
   '<FLOOR>':() => edStruct(ED, 'floor'), '<CEIL>':() => edStruct(ED, 'ceil'),
   '<CBRT>':() => edStruct(ED, 'cbrt'), '<ROOTN>':() => edStruct(ED, 'rootn'), '<LOGB>':() => edStruct(ED, 'logb'),
   '<EXPE>':() => { edInsertChar(ED, 'e'); edSup(ED, null); }, '<TEN>':() => { edInsertText(ED, '10'); edSup(ED, null); },
