@@ -192,16 +192,16 @@ KEYPADS = {
          B("A=", "<TPL:aset>"), B("B=", "<TPL:bset>")],
     ],
     "Zahlen": [
-        [B("ggT", "ggT(¦;□)"), B("kgV", "kgV(¦;□)"), B("mod", "rest(¦;□)"),
-         B("Primf.", "primfaktoren(¦)"), B("prim?", "istprim(¦)"), B("nächste", "naechste_primzahl(¦)")],
-        [B("Teiler", "teiler(¦)"), B("φ(n)", "totient(¦)"), B("Fib", "fib(¦)"),
-         B("nCr", "binomial(¦;□)"), B("nPr", "perm(¦;□)"), B("modinv", "modinv(¦;□)")],
-        [B("→Bin", "bin(¦)"), B("→Hex", "hex(¦)"), B("→Oct", "oct(¦)"),
-         B("→Basis", "zubasis(¦;□)"), B("Basis→", 'vonbasis("¦";□)'), B("Zufall", "zufall()")],
-        [B("Mittel", "mittel(¦)"), B("Median", "median(¦)"), B("σ", "stabw(¦)"),
-         B("σ²", "varianz(¦)"), B("Min", "minimum(¦)"), B("Max", "maximum(¦)")],
-        [B("%", "prozent(¦;□)"), B("Φ(x)", "normcdf(¦;0;1)"), B("φ(x)", "normpdf(¦)"),
-         B("Binom", "binompmf(¦;□;□)"), B("Poisson", "poissonpmf(¦;□)"), B("Σ Liste", "summe(¦)")],
+        [B("ggT", "<FN:ggT:ggT:2>"), B("kgV", "<FN:kgV:kgV:2>"), B("mod", "<TPL:mod>"),
+         B("Primf.", "<TPL:pf>"), B("prim?", "<TPL:ispr>"), B("nächste", "<TPL:nextp>")],
+        [B("Teiler", "<TPL:teil>"), B("φ(n)", "<FN:φ:totient:1>"), B("Fib", "<TPL:fib>"),
+         B("nCr", "<TPL:ncr>"), B("nPr", "<TPL:npr>"), B("modinv", "<TPL:minvm>")],
+        [B("→Bin", "<TPL:tobin>"), B("→Hex", "<TPL:tohex>"), B("→Oct", "<TPL:tooct>"),
+         B("→Basis", "<TPL:tobase>"), B("Basis→", "<TPL:frombase>"), B("Zufall", "<TPL:rnd>")],
+        [B("Mittel", "<TPL:mean>"), B("Median", "<TPL:med>"), B("σ", "<FN:σ:stabw:1>"),
+         B("σ²", "<FN:σ^2:varianz:1>"), B("Min", "<FN:min:minimum:1>"), B("Max", "<FN:max:maximum:1>")],
+        [B("%", "<TPL:pct>"), B("Φ(x)", "<TPL:phiN>"), B("φ(x)", "<FN:φ:normpdf:1>"),
+         B("Binom", "<TPL:binom>"), B("Poisson", "<TPL:pois>"), B("Σ Liste", "<TPL:suml>")],
     ],
 }
 
@@ -734,6 +734,10 @@ body.gfs.alg #galg{transform:none}
 .tex .mvec{position:relative;display:inline-block}
 .tex .mvec::before{content:"";position:absolute;left:.02em;right:.06em;top:.1em;border-top:1.2px solid currentColor}
 .tex .mvec::after{content:"";position:absolute;right:0;top:.1em;margin-top:-.15em;border-left:.22em solid currentColor;border-top:.15em solid transparent;border-bottom:.15em solid transparent}
+.tex .mbin{display:inline-flex;flex-direction:column;align-items:center;gap:.14em;vertical-align:middle}
+.tex .mtil{position:relative;display:inline-block}
+.tex .mtil::before{content:"~";position:absolute;left:0;right:0;top:-.42em;text-align:center;font-size:.8em;line-height:1}
+.tex .esg.esl{width:.78em;height:1.2em;vertical-align:-.2em;margin-right:.12em}
 .tex .mcal{font-family:"Cambria Math","STIX Two Math","Noto Sans Math","Noto Sans Symbols",serif;font-style:normal;margin-right:.04em}
 .tex .mbig{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em}
 .tex .mbig .mop{font-size:1.7em;line-height:1}
@@ -1145,6 +1149,33 @@ Object.assign(CMD, {
   mmul:{n:2, grab:1, p:[0, OPx('·'), 1], ser:s => '(' + s[0] + ')*(' + s[1] + ')'},
   aset:{n:1, p:[IT('A') + OPx('='), 0], ser:s => 'A=' + s[0]},
   bset:{n:1, p:[IT('B') + OPx('='), 0], ser:s => 'B=' + s[0]},
+});
+const BIN = (a, b) => '<span class="mbin"><span>' + a + '</span><span>' + b + '</span></span>';
+const SIGL = SVGP('0 0 20 28', SIGD, 'esg esm esl');
+const SUBB = (...a) => sl => '<span class="msbn">' + a.map(x => typeof x === 'number' ? sl(x) : x).join('') + '</span>';
+const conv = (lab, sub, fn) => ({n:1, grab:1, p:[0, OPx('→'), TXT(lab) + '<span class="msbn">' + sub + '</span>'], ser:s => fn + '(' + s[0] + ')'});
+Object.assign(CMD, {
+  mod:{n:2, grab:1, p:[0, OPx('mod'), 1], ser:s => 'rest(' + s[0] + ';' + s[1] + ')'},
+  pf:{n:1, grab:1, p:[0, OPx('='), GH, OPx('·'), GH, OPx('·') + '…'], ser:s => 'primfaktoren(' + s[0] + ')'},
+  ispr:{n:1, grab:1, p:[0, OPx('prim?')], ser:s => 'istprim(' + s[0] + ')'},
+  nextp:{n:1, grab:1, p:[0, ARR('nächste prim'), GH], ser:s => 'naechste_primzahl(' + s[0] + ')'},
+  teil:{n:1, grab:1, p:[IT('D'), sl => PAR(sl(0)), OPx('='), '{', GH + ', ' + GH + ', …', '}'], ser:s => 'teiler(' + s[0] + ')'},
+  fib:{n:1, p:[IT('F'), SUBB(0)], ser:s => 'fib(' + s[0] + ')'},
+  ncr:{n:2, p:[sl => PAR(BIN(sl(0), sl(1)))], vert:{0:[null, 1], 1:[0, null]}, ser:s => 'binomial(' + s[0] + ';' + s[1] + ')'},
+  npr:{n:2, p:[IT('P'), sl => PAR(BIN(sl(0), sl(1)))], vert:{0:[null, 1], 1:[0, null]}, ser:s => 'perm(' + s[0] + ';' + s[1] + ')'},
+  minvm:{n:2, grab:1, p:[0, '<span class="msp">−1</span>', OPx('mod'), 1], ser:s => 'modinv(' + s[0] + ';' + s[1] + ')'},
+  tobin:conv('Bin', '2', 'bin'), tohex:conv('Hex', '16', 'hex'), tooct:conv('Oct', '8', 'oct'),
+  tobase:{n:2, grab:1, p:[0, OPx('→'), TXT('Basis'), SUBB(1)], ser:s => 'zubasis(' + s[0] + ';' + s[1] + ')'},
+  frombase:{n:2, p:[TXT('Basis'), SUBB(0), ' ', 1, OPx('→'), GH], ser:s => 'vonbasis("' + s[1] + '";' + s[0] + ')'},
+  rnd:{n:2, p:[0, OPx('≤'), TXT('Zufall'), OPx('≤'), 1], ser:s => '(' + s[0] + ')+((' + s[1] + ')-(' + s[0] + '))*zufall()'},
+  mean:{n:1, p:['<span class="mov"><i>x</i></span>', sl => PAR(sl(0))], ser:s => 'mittel(' + s[0] + ')'},
+  med:{n:1, p:['<span class="mtil"><i>x</i></span>', sl => PAR(sl(0))], ser:s => 'median(' + s[0] + ')'},
+  pct:{n:2, grab:1, p:[0, OPx('%'), OPx('von'), 1], ser:s => 'prozent(' + s[0] + ';' + s[1] + ')'},
+  phiN:{n:1, p:[TXT('Φ'), sl => PAR(sl(0))], ser:s => 'normcdf(' + s[0] + ';0;1)'},
+  binom:{n:3, p:[sl => ROWS(IT('B') + PAR(IT('n') + OPx('=') + sl(0) + OPx(',') + IT('p') + OPx('=') + sl(1)), IT('P') + PAR(IT('X') + OPx('=') + sl(2)))],
+         vert:{0:[null, 2], 1:[null, 2], 2:[0, null]}, ser:s => 'binompmf(' + s[0] + ';' + s[1] + ';' + s[2] + ')'},
+  pois:{n:2, p:[sl => ROWS(IT('λ') + OPx('=') + sl(0), IT('P') + PAR(IT('X') + OPx('=') + sl(1)))], vert:{0:[null, 1], 1:[0, null]}, ser:s => 'poissonpmf(' + s[0] + ';' + s[1] + ')'},
+  suml:{n:1, p:[SIGL, 0], ser:s => 'summe(' + s[0] + ')'},
 });
 function edTpl(ed, k){              // Vorlage einfügen; Vorhandenes links vom Cursor wird in das erste Feld übernommen (Casio-Stil)
   const T = CMD[k]; edBeforeInsert(ed, 'op');
