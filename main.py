@@ -2576,6 +2576,9 @@ function draw(){
 
 /* Zeichnen – 3D (unbegrenztes Koordinatensystem: Verschieben + Zoomen wie in 2D; Cache + adaptive Auflösung für flüssiges Arbeiten am Handy) */
 let last3v = null, spec3Scr = [];
+const G3T = {cnt:10, wa:.4, zk:2, minSp:24};   /* Raster-Abstimmung: Linien je Fläche, Wand-Deckkraft, z-Schrittfaktor, Mindestabstand der Linien in px */
+const bump3 = st => { const k = Math.pow(10, Math.floor(Math.log10(st))), m = st / k; return (m < 1.5 ? 2 : m < 3.5 ? 5 : 10) * k; };
+function adaptStep(st, perUnit){ let n = 0; while (perUnit * st < G3T.minSp && n++ < 80) st = bump3(st); return st; }   /* Linien rücken auseinander, wenn eine Ebene schräg/kantig zu sehen ist */
 let s3 = {key:'', list:[]}, spec3 = [], spec3Key = '', spec3T = null, sel3 = null, last3 = null, pal3 = [], pal3Key = '', bufs = {px:new Float32Array(0), py:new Float32Array(0)};
 const surfList = () => { const a = []; items.forEach((it, i) => { if (it.vis && it.c && it.res && it.res.kind === 'surface') a.push({f:it.c.js, key:it.res.js, i}); }); return a; };
 function scheduleSpec3(key, surf){
@@ -2609,19 +2612,40 @@ function draw3D(){
   [[0, 0], [W, 0], [0, H], [W, H]].forEach(([qx, qy]) => { const u = (qx - cx) / sc, w = ((cy - qy) / sc - dz0 * cp) / sppE, ax = tx + u * cyw + w * syw, ay = ty - u * syw + w * cyw;
     gx0 = Math.min(gx0, ax); gx1 = Math.max(gx1, ax); gy0 = Math.min(gy0, ay); gy1 = Math.max(gy1, ay); });
   last3v = {cx, cy, sc, cyw, syw, cp, spp:sppE, tx, ty, dz0};
-  let stp = niceStep(2 * R, 8); if ((gx1 - gx0) / stp > 150 || (gy1 - gy0) / stp > 150) stp = niceStep(Math.max(gx1 - gx0, gy1 - gy0), 60);
-  const tol = stp * 1e-9;
+  let stp = niceStep(2 * R, G3T.cnt); if ((gx1 - gx0) / stp > 150 || (gy1 - gy0) / stp > 150) stp = niceStep(Math.max(gx1 - gx0, gy1 - gy0), 60);
+  const aspp = Math.abs(spp), dYn = Math.max(1e-9, Math.sqrt(syw * syw + cyw * cyw * spp * spp)), dXn = Math.max(1e-9, Math.sqrt(cyw * cyw + syw * syw * spp * spp));
+  const stpFx = adaptStep(stp, aspp / dYn * sc), stpFy = adaptStep(stp, aspp / dXn * sc), tol = stp * 1e-9;
   /* Bodenraster (z = 0) */
   ctx.lineWidth = 1; ctx.strokeStyle = COL.line2; ctx.globalAlpha = .5; ctx.beginPath();
-  for (let v = Math.ceil(gx0 / stp) * stp; v <= gx1 + tol; v += stp){ let a = proj(v, gy0, 0); ctx.moveTo(a[0], a[1]); a = proj(v, gy1, 0); ctx.lineTo(a[0], a[1]); }
-  for (let v = Math.ceil(gy0 / stp) * stp; v <= gy1 + tol; v += stp){ let a = proj(gx0, v, 0); ctx.moveTo(a[0], a[1]); a = proj(gx1, v, 0); ctx.lineTo(a[0], a[1]); }
+  for (let v = Math.ceil(gx0 / stpFx) * stpFx; v <= gx1 + tol; v += stpFx){ let a = proj(v, gy0, 0); ctx.moveTo(a[0], a[1]); a = proj(v, gy1, 0); ctx.lineTo(a[0], a[1]); }
+  for (let v = Math.ceil(gy0 / stpFy) * stpFy; v <= gy1 + tol; v += stpFy){ let a = proj(gx0, v, 0); ctx.moveTo(a[0], a[1]); a = proj(gx1, v, 0); ctx.lineTo(a[0], a[1]); }
+  ctx.stroke(); ctx.globalAlpha = 1;
+  /* senkrechte Rasterwände (xz bei y = 0, yz bei x = 0): aus jedem Blickwinkel füllen Boden + Wände den Bildschirm */
+  const projZ = (x, y, z) => { const dx = x - tx, dy = y - ty; tmp[0] = cx + (dx * cyw - dy * syw) * sc; tmp[1] = cy - ((dx * syw + dy * cyw) * spp + (z * fz - zc) * cp) * sc; return tmp; };
+  const cpE = (cp < 0 ? -1 : 1) * Math.max(Math.abs(cp), .25), cyE = (cyw < 0 ? -1 : 1) * Math.max(Math.abs(cyw), .25), syE = (syw < 0 ? -1 : 1) * Math.max(Math.abs(syw), .25);
+  let wx0 = Infinity, wx1 = -Infinity, wy0 = Infinity, wy1 = -Infinity, wz0 = Infinity, wz1 = -Infinity;
+  [[0, 0], [W, 0], [0, H], [W, H]].forEach(([qx, qy]) => { const u = (qx - cx) / sc, vv = (cy - qy) / sc;
+    const dyA = -ty, dxA = (u + dyA * syw) / cyE, dzA = (vv - (dxA * syw + dyA * cyw) * spp) / cpE;
+    const dxB = -tx, dyB = (dxB * cyw - u) / syE, dzB = (vv - (dxB * syw + dyB * cyw) * spp) / cpE;
+    wx0 = Math.min(wx0, tx + dxA); wx1 = Math.max(wx1, tx + dxA); wy0 = Math.min(wy0, ty + dyB); wy1 = Math.max(wy1, ty + dyB);
+    wz0 = Math.min(wz0, (dzA + zc) / fz, (dzB + zc) / fz); wz1 = Math.max(wz1, (dzA + zc) / fz, (dzB + zc) / fz); });
+  wx0 = Math.min(wx0, gx0); wx1 = Math.max(wx1, gx1); wy0 = Math.min(wy0, gy0); wy1 = Math.max(wy1, gy1);
+  let stpW = stp; if ((wx1 - wx0) / stpW > 150 || (wy1 - wy0) / stpW > 150) stpW = niceStep(Math.max(wx1 - wx0, wy1 - wy0), 60);
+  let zst = niceStep(stp * 8 * G3T.zk / fz, 8); if ((wz1 - wz0) / zst > 150) zst = niceStep(wz1 - wz0, 60);
+  ctx.lineWidth = 1; ctx.strokeStyle = COL.line2; ctx.globalAlpha = G3T.wa; ctx.beginPath();
+  const stpA = adaptStep(stpW, Math.abs(cyw) * sc), stpB = adaptStep(stpW, Math.abs(syw) * sc);
+  const zstA = adaptStep(zst, fz * Math.abs(cp) * Math.abs(cyw) / Math.max(1e-9, Math.sqrt(cyw * cyw + syw * syw * spp * spp)) * sc), zstB = adaptStep(zst, fz * Math.abs(cp) * Math.abs(syw) / Math.max(1e-9, Math.sqrt(syw * syw + cyw * cyw * spp * spp)) * sc);
+  for (let v = Math.ceil(wx0 / stpA) * stpA; v <= wx1 + stpA * 1e-9; v += stpA){ let a = projZ(v, 0, wz0); ctx.moveTo(a[0], a[1]); a = projZ(v, 0, wz1); ctx.lineTo(a[0], a[1]); }
+  for (let v = Math.ceil(wy0 / stpB) * stpB; v <= wy1 + stpB * 1e-9; v += stpB){ let a = projZ(0, v, wz0); ctx.moveTo(a[0], a[1]); a = projZ(0, v, wz1); ctx.lineTo(a[0], a[1]); }
+  for (let v = Math.ceil(wz0 / zstA) * zstA; v <= wz1 + zstA * 1e-9; v += zstA){ let a = projZ(wx0, 0, v); ctx.moveTo(a[0], a[1]); a = projZ(wx1, 0, v); ctx.lineTo(a[0], a[1]); }
+  for (let v = Math.ceil(wz0 / zstB) * zstB; v <= wz1 + zstB * 1e-9; v += zstB){ let a = projZ(0, wy0, v); ctx.moveTo(a[0], a[1]); a = projZ(0, wy1, v); ctx.lineTo(a[0], a[1]); }
   ctx.stroke(); ctx.globalAlpha = 1;
   /* Achsen */
   const zA = Math.min(zlo, 0), zB = Math.max(zhi, 0), zpad = (zB - zA) * .1;
   ctx.lineWidth = 2; ctx.strokeStyle = COL.line; ctx.beginPath();
   let a = proj(gx0, 0, 0); ctx.moveTo(a[0], a[1]); a = proj(gx1, 0, 0); ctx.lineTo(a[0], a[1]);
   a = proj(0, gy0, 0); ctx.moveTo(a[0], a[1]); a = proj(0, gy1, 0); ctx.lineTo(a[0], a[1]);
-  a = proj(0, 0, zA - zpad); ctx.moveTo(a[0], a[1]); a = proj(0, 0, zB + zpad); ctx.lineTo(a[0], a[1]); ctx.stroke();
+  a = projZ(0, 0, wz0); ctx.moveTo(a[0], a[1]); a = projZ(0, 0, wz1); ctx.lineTo(a[0], a[1]); ctx.stroke();
   /* Flächen: von hinten nach vorn (ohne Sortieren) */
   if (bufs.px.length < n1 * n1){ bufs.px = new Float32Array(n1 * n1); bufs.py = new Float32Array(n1 * n1); }
   const PXa = bufs.px, PYa = bufs.py, span = Math.max(1e-300, zhi - zlo);
@@ -2652,9 +2676,11 @@ function draw3D(){
   const sx = niceStep(2 * R, 6), sz = niceStep(zB - zA, 5);
   for (let v = Math.ceil(gx0 / sx) * sx; v <= gx1 + sx * 1e-9; v += sx) if (Math.abs(v) > sx / 2) lab(fmt2(v), v, 0, 0, 3, 12);
   for (let v = Math.ceil(gy0 / sx) * sx; v <= gy1 + sx * 1e-9; v += sx) if (Math.abs(v) > sx / 2) lab(fmt2(v), 0, v, 0, 3, 12);
-  for (let v = Math.ceil(zA / sz) * sz; v <= zB + sz * 1e-9; v += sz) if (Math.abs(v) > sz / 2) lab(fmt2(v), 0, 0, v, 5, 3);
+  { const qz = (t, z) => { const q = projZ(0, 0, z); if (q[0] > -20 && q[0] < W + 20 && q[1] > -10 && q[1] < H + 10) ctx.fillText(t, q[0] + 5, q[1] + 3); };
+    const szz = niceStep(wz1 - wz0, 9);
+    for (let v = Math.ceil(wz0 / szz) * szz; v <= wz1 + szz * 1e-9; v += szz) if (Math.abs(v) > szz / 2) qz(fmt2(v), v); }
   ctx.fillStyle = COL.line; ctx.font = 'italic bold 13px system-ui';
-  lab('x', tx + R, 0, 0, 6, 4); lab('y', 0, ty + R, 0, 6, 4); lab('z', 0, 0, zB + zpad, 6, -2);
+  lab('x', tx + R, 0, 0, 6, 4); lab('y', 0, ty + R, 0, 6, 4); { const q = projZ(0, 0, Math.min(wz1, zB + zpad)); ctx.fillText('z', q[0] + 6, q[1] - 2); }
   /* Besondere Punkte (Hoch-/Tiefpunkt, Wert bei 0) und Auswahl */
   spec3Scr = [];
   if (GST.sp){ spec3.forEach(p => { const q = proj(p.x, p.y, p.z); spec3Scr.push({p, sx:q[0], sy:q[1]}); dot(q[0], q[1], TYPEC[p.t] || '#888', 5); }); scheduleSpec3(key, surf); }
