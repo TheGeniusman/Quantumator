@@ -40,18 +40,43 @@ def vars_snapshot():
     return out
 
 
+def apply_settings(d):
+    ENG.ang = d["ang"] if d.get("ang") in ("deg", "rad", "gon") else ("deg" if d.get("deg", True) else "rad")
+    ENG.decimal_comma = bool(d.get("dec", True))
+    ENG.digits = max(4, min(120, int(d.get("digits", 15))))
+    ENG.numfmt = d.get("numfmt") if d.get("numfmt") in ("norm", "fix", "sci", "eng") else "norm"
+    ENG.basisn = bool(d.get("bn", False))
+
+
+def eval_out(r):
+    return {"kind": r["kind"], "input": r.get("input", ""), "main": r.get("main", ""),
+            "extra": [[a, b] for a, b in r.get("extra", [])], "msg": r.get("msg", ""),
+            "tex": r.get("tex"), "itex": r.get("itex"), "alt": r.get("alt") or {}, "vars": vars_snapshot()}
+
+
 def qm_api(path, data_json):
     d = json.loads(data_json or "{}")
     try:
         if path == "/api/eval":
-            ENG.deg = bool(d.get("deg", True))
-            ENG.decimal_comma = bool(d.get("dec", True))
-            ENG.digits = max(4, min(120, int(d.get("digits", 15))))
+            apply_settings(d)
             r = ENG.evaluate(str(d.get("text", "")))
-            out = {"kind": r["kind"], "input": r.get("input", ""), "main": r.get("main", ""),
-                   "extra": [[a, b] for a, b in r.get("extra", [])], "msg": r.get("msg", ""),
-                   "tex": r.get("tex"), "itex": r.get("itex"), "vars": vars_snapshot(),
-                   "defs": list(ENG.defs.values())}
+            out = eval_out(r)
+            out["defs"] = list(ENG.defs.values())
+        elif path == "/api/calcvars":
+            apply_settings(d)
+            out = {"vars": ENG.calc_vars(str(d.get("text", "")))}
+        elif path == "/api/calc":
+            apply_settings(d)
+            out = eval_out(ENG.evaluate_with(str(d.get("text", "")), d.get("values", {})))
+        elif path == "/api/stat":
+            apply_settings(d)
+            out = ENG.stat_analyze(d)
+        elif path == "/api/table":
+            apply_settings(d)
+            out = ENG.table_eval(d)
+        elif path == "/api/sheet":
+            apply_settings(d)
+            out = {"cells": ENG.sheet_eval(d.get("cells", {}))}
         elif path == "/api/preview":
             ENG.decimal_comma = bool(d.get("dec", True))
             out = {"tex": ENG.preview_tex(str(d.get("text", "")))}
@@ -71,7 +96,7 @@ def qm_api(path, data_json):
         else:
             out = {}
     except Exception as ex:
-        out = {"kind": "err", "msg": str(ex), "extra": [], "vars": [], "results": [], "tex": None}
+        out = {"kind": "err", "msg": str(ex), "error": str(ex), "extra": [], "vars": [], "results": [], "tex": None}
     return json.dumps(out, ensure_ascii=False)
 '''
 
@@ -89,6 +114,7 @@ async function init(){
     send({type:'status', text:'Starte Quantumator …'});
     const eng = await (await fetch('engine.py')).text();
     py.FS.writeFile('/home/pyodide/engine.py', eng);
+    try { const kn = await (await fetch('konstanten.py')).text(); py.FS.writeFile('/home/pyodide/konstanten.py', kn); } catch(e){}
     py.runPython(await (await fetch('pyglue.py')).text());
     ready = true; send({type:'ready'});
   } catch (e) { send({type:'ready', error:'Rechenkern konnte nicht geladen werden: ' + e}); }
@@ -229,6 +255,8 @@ def build(fetch=False):
     page = page.replace("<script>", "<script>\n" + SHIM_JS + "</script>\n<script>", 1)
     open(os.path.join(SITE, "index.html"), "w", encoding="utf-8").write(page)
     shutil.copy(os.path.join(HERE, "engine.py"), os.path.join(SITE, "engine.py"))
+    if os.path.exists(os.path.join(HERE, "konstanten.py")):
+        shutil.copy(os.path.join(HERE, "konstanten.py"), os.path.join(SITE, "konstanten.py"))
     open(os.path.join(SITE, "pyglue.py"), "w", encoding="utf-8").write(GLUE)
     open(os.path.join(SITE, "worker.js"), "w", encoding="utf-8").write(WORKER_JS)
     open(os.path.join(SITE, "manifest.webmanifest"), "w", encoding="utf-8").write(json.dumps(MANIFEST, indent=1))

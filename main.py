@@ -114,6 +114,10 @@ import socketserver
 import webbrowser
 
 import einheiten_database as EDB
+try:
+    from konstanten import CONSTANTS as _KC
+except Exception:
+    _KC = []
 
 ON_ANDROID = "ANDROID_ARGUMENT" in os.environ or "ANDROID_PRIVATE" in os.environ
 DATA_DIR = os.environ.get("ANDROID_PRIVATE") or os.path.expanduser("~")
@@ -916,6 +920,89 @@ body[data-view=calc] main{overflow:hidden}
 .kb.on{background:linear-gradient(135deg,var(--kacc),var(--kacc2));color:var(--kaccfg)}
 @media (orientation:portrait) and (max-height:700px){.mfbox{height:58px;font-size:22px}}
 @media (orientation:landscape) and (min-width:520px){.mfbox{height:clamp(56px,18vh,84px)}}
+/* ===== Casio-Modi ===== */
+.kbcol{display:flex;flex-direction:column;gap:4px;flex:0 0 auto}
+.kb.mnu{font-size:9px;font-weight:800;letter-spacing:.3px;padding:0}
+.mtag{display:inline-block;margin:0 6px 4px 0;border:1px solid var(--line2);background:var(--kop);color:var(--text);font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;touch-action:manipulation}
+.mtag.xc{background:var(--kdel);color:var(--kdelfg)}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.mextra{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.optg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.mtile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:76px;border:1.5px solid var(--line2);background:var(--kfn);color:var(--text);border-radius:14px;padding:6px 3px;touch-action:manipulation;transition:transform .12s}
+.mtile:active{transform:scale(.94)}
+.mtile.on{background:linear-gradient(135deg,var(--kacc),var(--kacc2));color:var(--kaccfg);border-color:var(--kacc)}
+.mtile .mkey{position:absolute;right:5px;bottom:3px;font-size:10px;font-weight:800;opacity:.7}
+.mtile .mic{display:flex;align-items:center;justify-content:center;height:36px;font:800 14px/1.05 ui-monospace,monospace;text-align:center}
+.mtile .mic svg{width:28px;height:28px}
+.mtile .mic small{font-size:11px;line-height:1.1}
+.mtile .mic.bigl{font-size:14px;letter-spacing:.5px}
+.mtile .mnm{font-size:9.5px;font-weight:700;line-height:1.15;text-align:center;hyphens:auto}
+.mtile.xt{min-height:64px;padding:4px 2px}
+.mtile.xt .mnm{font-size:8.5px}
+.mtile.xt .mic.bigl{font-size:12px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.seg button{border:1.5px solid var(--line2);background:var(--kop);color:var(--text);font:700 12.5px system-ui,sans-serif;padding:8px 11px;border-radius:999px;touch-action:manipulation}
+.seg button.on{background:linear-gradient(135deg,var(--kacc),var(--kacc2));color:var(--kaccfg);border-color:var(--kacc)}
+.thead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.thead b{font-size:15px;color:var(--text)}
+.thead .btn{flex:0 0 auto;padding:8px 12px}
+.tlead{font-size:12px;color:var(--dim);margin:2px 0 8px;line-height:1.35}
+.tlead.mono{font-family:ui-monospace,monospace;color:var(--text);word-break:break-all}
+.tin{width:100%;box-sizing:border-box;border:1.5px solid var(--line2);background:var(--inbg);color:var(--text);font:600 15px ui-monospace,monospace;padding:9px 10px;border-radius:10px;min-width:0}
+.tin:focus{outline:none;border-color:var(--line)}
+.tin.cell{padding:6px 4px;text-align:center;font-size:14px}
+.tin.cf{flex:1 1 0;width:0;min-width:34px;padding:8px 4px;text-align:center}
+.tsel{border:1.5px solid var(--line2);background:var(--inbg);color:var(--text);font-weight:700;font-size:13px;padding:6px 8px;border-radius:9px}
+.lb{font-size:11px;font-weight:700;color:var(--dim);letter-spacing:.4px;margin:8px 4px 4px 0}
+.lb.w{flex:0 0 86px;margin:0}
+.trow{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
+.frow{display:flex;align-items:center;gap:8px;margin:6px 0}
+.lrow{display:flex;align-items:center;gap:4px;margin:6px 0}
+.lrow .vn{flex:0 0 auto;font:700 13px ui-monospace,monospace;color:var(--text);white-space:nowrap}
+.cgrid{display:grid;gap:6px;margin:8px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{border:1px solid var(--line2);background:var(--kop);color:var(--text);font:700 12.5px ui-monospace,monospace;padding:7px 10px;border-radius:9px;touch-action:manipulation}
+.tgo{width:100%;margin:10px 0;padding:12px;font-size:14px}
+.tres{margin-top:8px;min-height:20px}
+.tres .resTex{margin:6px 0}
+.tmain{margin:6px 0;font:700 20px ui-monospace,monospace;white-space:pre;overflow-x:auto;color:var(--text)}
+.terr{margin:6px 0;color:var(--kdelfg);background:var(--kdel);border-radius:10px;padding:10px;white-space:pre-wrap;font:600 13px ui-monospace,monospace}
+.tscroll{overflow:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.tscroll.tall{max-height:46dvh}
+.tbl{border-collapse:collapse;width:100%;font:600 13px ui-monospace,monospace;color:var(--text)}
+.tbl th{position:sticky;top:0;background:var(--kop);padding:5px 6px;border:1px solid var(--line2);font-size:11px}
+.tbl td{border:1px solid var(--line2);padding:2px;text-align:right;vertical-align:top}
+.tbl.sht td{min-width:70px}
+.tbl .sv{font-size:11px;color:var(--dim);padding:1px 3px;text-align:right;min-height:13px}
+.tbl .sv.e{color:var(--kdelfg)}
+.kv{display:flex;flex-direction:column;gap:2px}
+.kvr{display:flex;justify-content:space-between;gap:12px;padding:6px 8px;border-radius:8px;background:var(--inbg);font:600 14px ui-monospace,monospace}
+.kvr .k{color:var(--dim)} .kvr .v{color:var(--text);text-align:right;word-break:break-all}
+.kv .sec{margin:8px 0 2px;font-size:11px;font-weight:800;letter-spacing:1px;color:var(--line)}
+.chk{display:flex;align-items:center;gap:6px;margin:8px 0;font-size:13px;font-weight:700;color:var(--text)}
+.tbig{margin:10px 0;text-align:center;font-size:34px;font-weight:900;letter-spacing:3px;padding:18px;border-radius:16px}
+.tbig.ok{background:linear-gradient(135deg,#1f9d55,#157a41);color:#fff}
+.tbig.no{background:linear-gradient(135deg,#d64545,#a82a2a);color:#fff}
+.bnk{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
+.bk{border:1.5px solid var(--line2);background:var(--knum);color:var(--text);font:800 14px ui-monospace,monospace;padding:11px 2px;border-radius:10px;touch-action:manipulation}
+.bk:active{transform:scale(.93)}
+.bk.off{opacity:.3}
+.bk.del{background:var(--kdel);color:var(--kdelfg)}
+.bk.acc{background:linear-gradient(135deg,var(--kacc),var(--kacc2));color:var(--kaccfg)}
+.bnr{display:flex;flex-direction:column;gap:4px}
+.bnl{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:var(--inbg);border:1px solid var(--line2);font:700 15px ui-monospace,monospace}
+.bnl.on{border-color:var(--line);background:var(--kop)}
+.bnl .k{color:var(--dim)} .bnl .v{word-break:break-all;text-align:right}
+.clist{display:flex;flex-direction:column;gap:5px;margin-top:8px;max-height:54dvh;overflow:auto}
+.crow{display:grid;grid-template-columns:44px 1fr;grid-template-areas:"s n" "s v";gap:0 8px;text-align:left;border:1px solid var(--line2);background:var(--inbg);color:var(--text);padding:8px 10px;border-radius:10px;touch-action:manipulation}
+.csym{grid-area:s;font:800 17px serif;align-self:center}
+.cnm{grid-area:n;font-size:12.5px;font-weight:700}
+.cval{grid-area:v;font:600 11.5px ui-monospace,monospace;color:var(--dim)}
+.sheet#dsheet{z-index:23}
+#msheet,#dsheet{max-height:92dvh;overflow-y:auto}
+@media (max-height:520px){.mgrid{grid-template-columns:repeat(7,1fr)}.mtile{min-height:60px}.mtile .mic{height:28px}.mtile .mnm{font-size:8.5px}.mextra{grid-template-columns:repeat(5,1fr)}}
+.tbl.sht td{min-width:84px}
+
 </style>
 </head>
 <body>
@@ -938,9 +1025,9 @@ body[data-view=calc] main{overflow:hidden}
  <section class="view on" id="v-calc">
   <div class="frame pattern dsp"><div class="inner">
    <div class="irow"><div id="mf" class="mfbox empty" aria-label="Rechnung eingeben"></div>
-   <button class="kb" id="kbBtn" aria-label="Systemtastatur">⌨</button></div>
+   <div class="kbcol"><button class="kb" id="kbBtn" aria-label="Systemtastatur">⌨</button><button class="kb mnu" id="menuBtn" aria-label="Menü (Modi)">MENU</button></div></div>
    <input id="mfin" class="mfin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-   <div id="status"></div>
+   <div id="status"></div><div id="modeRow"></div>
    <div id="result"></div>
    <div class="actions"><button class="btn" id="copyBtn">Kopieren</button><button class="btn" id="useBtn">↥ Übernehmen</button><button class="btn del" id="clrBtn">Löschen</button></div>
   </div></div>
@@ -948,6 +1035,9 @@ body[data-view=calc] main{overflow:hidden}
    <div class="tabs" id="ktabs"></div><div id="kpads"></div>
   </div></div>
  </section>
+ <section class="view" id="v-tools"><div class="frame pattern"><div class="inner">
+   <div class="thead"><button class="btn" id="tBack">‹ Zurück</button><b id="tTitle"></b></div>
+   <div id="tBody"></div></div></div></section>
  <section class="view" id="v-hist"><div class="frame pattern"><div class="inner">
    <ul class="list" id="hlist"></ul>
    <div class="actions"><button class="btn del" id="hclr">Verlauf leeren</button></div></div></div></section>
@@ -1006,6 +1096,9 @@ body[data-view=calc] main{overflow:hidden}
 </nav>
 </div>
 <div class="back" id="back"></div>
+<div class="back" id="back2"></div>
+<div class="sheet" id="msheet"><div class="grab"></div><h3>MENÜ · MODI</h3><div class="mgrid" id="mgrid"></div><div class="mextra" id="mextra"></div></div>
+<div class="sheet" id="dsheet"><div class="grab"></div><h3 id="dTitle"></h3><div id="dBody"></div></div>
 <div class="sheet" id="sheet"><div class="grab"></div><h3>EINSTELLUNGEN</h3><div id="srows"></div><div class="ver">Quantumator 1.2 · rechnet 100 % offline auf diesem Gerät</div></div>
 <script>
 const KEYPADS = __KEYPADS__;
@@ -1013,6 +1106,7 @@ const HELP = __HELP__;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const st = Object.assign({deg:true,dec:true,digits:15,dark:false,haptic:true}, JSON.parse(localStorage.getItem('qm_set')||'{}'));
+st.ang = st.ang || (st.deg === false ? 'rad' : 'deg'); st.deg = st.ang === 'deg';
 let hist = JSON.parse(localStorage.getItem('qm_hist')||'[]'), lastText = '', busy = false, vars = [];
 const saveSet = () => localStorage.setItem('qm_set', JSON.stringify(st));
 const buzz = (n=6) => { if (st.haptic && navigator.vibrate) try { navigator.vibrate(n); } catch(e){} };
@@ -1023,18 +1117,22 @@ function applyTheme(){
   document.documentElement.dataset.theme = st.dark ? 'dark' : 'light';
   $('#themecolor').content = st.dark ? '#03050A' : '#ffffff';
   $('#tTheme').innerHTML = st.dark ? SUN : MOON;
-  $('#tAngle').textContent = st.deg ? 'GRAD' : 'RAD';
+  $('#tAngle').textContent = ({deg:'GRAD', rad:'RAD', gon:'GON'})[st.ang];
   setStatus(); if (typeof refreshColors === 'function'){ refreshColors(); draw(); } if (typeof unitsRefresh === 'function') unitsRefresh();
 }
 function setStatus(t){
-  $('#status').textContent = t || ((st.deg?'Grad':'Bogenmaß') + ' · ' + (st.dec?'Dezimalkomma · Argumente mit ;':'Dezimalpunkt') + ' · ' + st.digits + ' Stellen');
+  $('#status').textContent = t || (({deg:'Grad', rad:'Bogenmaß', gon:'Gon'})[st.ang] + ' · ' + (st.dec?'Dezimalkomma · Argumente mit ;':'Dezimalpunkt') + ' · ' + st.digits + ' Stellen');
 }
 $('#tTheme').onclick = () => { st.dark = !st.dark; saveSet(); applyTheme(); buzz(); };
-$('#tAngle').onclick = () => { st.deg = !st.deg; saveSet(); applyTheme(); buzz(); };
+$('#tAngle').onclick = () => { st.ang = ({deg:'rad', rad:'gon', gon:'deg'})[st.ang]; st.deg = st.ang === 'deg'; saveSet(); applyTheme(); buzz(); };
 
 /* Einstellungen */
 const SET = [
- {k:'deg', t:'Winkeleinheit', o:[[true,'Grad °'],[false,'Bogenmaß rad']]},
+ {k:'ang', t:'Winkeleinheit', o:[['deg','Grad °'],['rad','Bogenmaß rad'],['gon','Gon g']]},
+ {k:'numfmt', t:'Zahlenformat (Norm / Fix / Sci / Eng)', o:[['norm','Norm'],['fix','Fix'],['sci','Sci'],['eng','Eng']]},
+ {k:'exfmt', t:'Ergebnisanzeige (S⇔D)', o:[['ex','Exakt'],['dec','Dezimal']]},
+ {k:'mixed', t:'Brüche', o:[[false,'Unecht'],[true,'Gemischt (a b/c)']]},
+ {k:'cx', t:'Komplexes Ergebnis', o:[['cart','a+bi'],['polar','r∠θ']]},
  {k:'dec', t:'Dezimaltrenner', o:[[true,'Komma ,'],[false,'Punkt .']]},
  {k:'digits', t:'Nachkommastellen (Näherung)', o:[6,10,15,20,30,50,100].map(v => [v, String(v)])},
  {k:'dark', t:'Design', o:[[false,'☀ Tag (Gold)'],[true,'☾ Nacht (Blau)']]},
@@ -1044,7 +1142,7 @@ function renderSheet(){
   SET.forEach(s => { const r = document.createElement('div'); r.className = 'srow';
     const l = document.createElement('label'); l.textContent = s.t; const g = document.createElement('div'); g.className = 'seg';
     s.o.forEach(([v, name]) => { const b = document.createElement('button'); b.textContent = name; if (st[s.k] === v) b.classList.add('on');
-      b.onclick = () => { st[s.k] = v; saveSet(); applyTheme(); renderSheet(); buzz(); if (s.k === 'dec' && typeof scheduleParse === 'function') scheduleParse(); }; g.append(b); });
+      b.onclick = () => { st[s.k] = v; if (s.k === 'ang') st.deg = v === 'deg'; saveSet(); applyTheme(); renderSheet(); buzz(); if (s.k === 'dec' && typeof scheduleParse === 'function') scheduleParse(); }; g.append(b); });
     r.append(l, g); box.append(r); });
 }
 const openSheet = on => { $('#sheet').classList.toggle('on', on); $('#back').classList.toggle('on', on); if (on) renderSheet(); };
@@ -1718,6 +1816,7 @@ mfRender();
 
 /* Rechnen */
 async function post(url, body){
+  body = Object.assign({ang:st.ang, numfmt:st.numfmt || 'norm', dec:st.dec, digits:st.digits}, body);
   const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
   return r.json();
 }
@@ -1733,7 +1832,13 @@ function showWelcome(){
   box.append(w);
 }
 function mathEl(tex, cls){ const d = document.createElement('div'); d.className = cls; try { d.innerHTML = texToHtml(tex, {dec:st.dec}); } catch(e){ return null; } return d; }
+function altView(r){ const a = r.alt || {}; if (r.kind === 'err') return r; const q = Object.assign({}, r);
+  if (st.cx === 'polar' && a.polar){ q.tex = a.polar; q.main = a.polar.replace(/\\angle/g, '∠').replace(/\^\{\\circ\}/g, '°').replace(/\\,\\mathrm\{(\w+)\}/g, ' $1'); }
+  else if (st.mixed && a.mixed){ q.tex = a.mixed; q.main = a.mixed.replace(/\\frac\{(\d+)\}\{(\d+)\}/, ' $1/$2'); }
+  else if (st.exfmt === 'dec' && a.dec){ q.tex = null; q.main = a.dec; }
+  return q; }
 function showResult(r){
+  r = altView(r);
   const box = $('#result'); box.innerHTML = '';
   if (r.kind === 'err'){ box.append(el('div','Fehler','errh'), el('pre', r.msg, 'err')); lastText = ''; return; }
   const echo = r.itex ? mathEl(r.itex, 'echoTex') : null;
@@ -3013,6 +3118,245 @@ function unitsInit(){
   unitsReady = true; renderUnits(); renderConv();
 }
 
+/* ===== Casio-Modi (MENU): Komplex, Basis-N, Matrix, Vektor, Statistik, Verteilung, Tabelle, Tabellenkalkulation, Gleichung, Ungleichung, Verifizieren, Verhältnisse + CALC / SOLVE / CONST ===== */
+const h = (tag, a, ...c) => { const e = document.createElement(tag);
+  if (a) for (const k in a){ const v = a[k]; if (k === 'cls') e.className = v; else if (k === 'html') e.innerHTML = v; else if (k === 'value' || k === 'checked' || k === 'disabled') e[k] = v; else if (k.slice(0, 2) === 'on') e[k] = v; else e.setAttribute(k, v); }
+  c.flat(9).forEach(x => { if (x !== null && x !== undefined && x !== false) e.append(x instanceof Node ? x : document.createTextNode(String(x))); }); return e; };
+const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch(e){ return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+const numIn = s => { const t = String(s).trim().replace(',', '.'); return t === '' ? NaN : Number(t); };
+function fmtNum(v){ if (v === null || v === undefined || Number.isNaN(v)) return '–'; if (typeof v === 'string') return v; if (!isFinite(v)) return v > 0 ? '∞' : '−∞';
+  let s = String(Number(v.toPrecision(12))); if (s.indexOf('e') >= 0){ const p = s.split('e'); s = p[0] + '·10^' + p[1].replace('+', ''); } if (st.dec) s = s.replace('.', ','); return s.replace('-', '−'); }
+const sel = (val, opts, on) => { const s = h('select', {cls:'tsel'}); opts.forEach(o => { const a = Array.isArray(o) ? o : [o, o]; const op = h('option', {value:a[0]}, a[1]); if (String(a[0]) === String(val)) op.selected = true; s.append(op); }); s.onchange = () => on(s.value); return s; };
+const segBtns = (items, cur, on) => h('div', {cls:'seg'}, items.map(a => h('button', {cls:a[0] === cur ? 'on' : '', onclick:() => { buzz(); on(a[0]); }}, a[1])));
+const tin = (val, ph, extra) => h('input', Object.assign({cls:'tin', type:'text', inputmode:'text', autocomplete:'off', autocorrect:'off', autocapitalize:'off', spellcheck:'false', placeholder:ph || '', value:val === undefined ? '' : val}, extra || {}));
+function insertAt(inp, t){ const a = inp.selectionStart == null ? inp.value.length : inp.selectionStart, b = inp.selectionEnd == null ? a : inp.selectionEnd; inp.value = inp.value.slice(0, a) + t + inp.value.slice(b); const p = a + t.length; try { inp.setSelectionRange(p, p); } catch(e){} inp.dispatchEvent(new Event('input')); inp.focus(); }
+const chipRow = (items, inp) => h('div', {cls:'chips'}, items.map(a => h('button', {cls:'chip', onclick:() => { buzz(4); insertAt(inp, a[1]); }}, a[0])));
+function showRes(box, r){ box.innerHTML = '';
+  if (!r || r.kind === 'err' || r.error){ box.append(h('pre', {cls:'terr'}, (r && (r.msg || r.error)) || 'Fehler')); return false; }
+  const f = r.tex ? mathEl(r.tex, 'resTex') : null;
+  if (f){ box.append(f); try { fitTex(f, 28, 13, false); } catch(e){} } else box.append(h('pre', {cls:'tmain'}, r.main || ''));
+  (r.extra || []).forEach(a => box.append(h('div', {cls:'lab'}, a[0]), h('pre', {cls:'ext'}, a[1]))); return true; }
+const ev = text => post('/api/eval', {text});
+function busyBtn(btn, fn){ btn.onclick = async () => { if (btn.disabled) return; btn.disabled = true; const t = btn.textContent; btn.textContent = '⏳'; buzz(); try { await fn(); } catch(e){ } btn.disabled = false; btn.textContent = t; }; return btn; }
+
+/* ---------- Menü ---------- */
+const ICON = {calc:'×÷<br>+−', cmplx:'<i>i</i>∠', basis:'<small>2 8<br>10 16</small>', mat:'[▫▫<br>▫▫]', vec:'<svg viewBox="0 0 24 24"><path d="M5 19L19 5M9 5h10v10" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>', stat:'<svg viewBox="0 0 24 24"><path d="M4 20V12h3v8M10.5 20V6h3v14M17 20v-9h3v9" fill="currentColor"/></svg>', dist:'<svg viewBox="0 0 24 24"><path d="M2 20h20M3 20C7 20 8 4 12 4s5 16 9 16" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  table:'<svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 9h18M3 14h18M9 4v16M15 4v16" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>', sheet:'<svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 9h18M9 4v16" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  eqn:'<small>xy<br>=0</small>', ineq:'<small>xy<br>&gt;0</small>', verify:'✓?', ratio:'▫/▫'};
+const MODES = [['1','Berechnungen','calc'], ['2','Komplex','cmplx'], ['3','Basis-N','basis'], ['4','Matrix','mat'], ['5','Vektor','vec'], ['6','Statistik','stat'], ['7','Verteilung','dist'], ['8','Tabelle','table'], ['9','Tabellen-kalkulation','sheet'], ['A','Gleichung / Funktion','eqn'], ['B','Ungleichung','ineq'], ['C','Verifizieren','verify'], ['D','Verhältnisse','ratio']];
+const EXTRA = [['CALC','Variablen','calcdlg'], ['SOLVE','Gleichung lösen','solvedlg'], ['OPTN','Optionen','optn'], ['CONST','Konstanten','constdlg'], ['SETUP','Einstellung','setup']];
+let curMode = 'calc';
+function openMenu(on){ $('#msheet').classList.toggle('on', on); $('#back2').classList.toggle('on', on); if (on) buildMenu(); }
+function closeDlg(){ $('#dsheet').classList.remove('on'); if (!$('#msheet').classList.contains('on')) $('#back2').classList.remove('on'); }
+function buildMenu(){ const g = $('#mgrid'); g.innerHTML = '';
+  MODES.forEach(a => g.append(h('button', {cls:'mtile' + (a[2] === curMode ? ' on' : ''), onclick:() => { buzz(); openMode(a[2]); }}, h('span', {cls:'mkey'}, a[0]), h('span', {cls:'mic', html:ICON[a[2]]}), h('span', {cls:'mnm'}, a[1]))));
+  const x = $('#mextra'); x.innerHTML = ''; EXTRA.forEach(a => x.append(h('button', {cls:'mtile xt', onclick:() => { buzz(); openMode(a[2]); }}, h('span', {cls:'mic bigl'}, a[0]), h('span', {cls:'mnm'}, a[1])))); }
+function setMode(m){ curMode = m; const r = $('#modeRow'); r.innerHTML = '';
+  if (m === 'cmplx') r.append(h('button', {cls:'mtag', onclick:() => { st.cx = st.cx === 'polar' ? 'cart' : 'polar'; saveSet(); setMode('cmplx'); buzz(); }}, 'Komplex · ' + (st.cx === 'polar' ? 'r∠θ' : 'a+bi') + ' ⇄'), h('button', {cls:'mtag xc', onclick:() => { setMode('calc'); selectTab(0); }}, '✕')); }
+function showTools(){ $$('.view').forEach(x => x.classList.toggle('on', x.id === 'v-tools')); document.body.dataset.view = 'tools'; curView = 'tools'; $('main').scrollTo({top:0}); }
+function openMode(id){ openMenu(false); closeDlg();
+  if (id === 'calc'){ setMode('calc'); go('calc'); return; }
+  if (id === 'cmplx'){ setMode('cmplx'); go('calc'); selectTab(names.indexOf('Komplex')); return; }
+  if (id === 'calcdlg' || id === 'solvedlg' || id === 'constdlg' || id === 'optn') go('calc');
+  if (id === 'calcdlg') return dlgCalc(); if (id === 'solvedlg') return dlgSolve(); if (id === 'constdlg') return dlgConst(); if (id === 'optn') return dlgOptn(); if (id === 'setup'){ openSheet(true); return; }
+  const T = TOOLS[id]; if (!T) return; setMode(id); $('#tTitle').textContent = T.title; const body = $('#tBody'); body.innerHTML = ''; T.build(body); showTools(); }
+const TOOLS = {};
+$('#menuBtn').onclick = () => { buzz(); openMenu(true); };
+$('#back2').onclick = () => { openMenu(false); closeDlg(); $('#back2').classList.remove('on'); };
+$('#tBack').onclick = () => { buzz(); setMode('calc'); go('calc'); };
+
+/* ---------- Matrix / Vektor ---------- */
+function gridTool(b, cfg){
+  const store = lsGet(cfg.key, {}); let cur = cfg.names[0];
+  const get = n => { if (!store[n]) store[n] = cfg.vec ? {r:3, c:1, v:['', '', '']} : {r:2, c:2, v:['', '', '', '']}; return store[n]; };
+  const resize = (m, r, c) => { const nv = []; for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) nv.push(i < m.r && j < m.c ? (m.v[i * m.c + j] || '') : ''); m.r = r; m.c = c; m.v = nv; lsSet(cfg.key, store); };
+  const tabs = h('div'), dims = h('div', {cls:'trow'}), grid = h('div', {cls:'cgrid'}), out = h('div', {cls:'tres'}), expr = tin(cfg.def, cfg.ph);
+  const draw = () => { tabs.replaceChildren(segBtns(cfg.names.map(n => [n, cfg.label(n)]), cur, v => { cur = v; draw(); })); const m = get(cur);
+    dims.replaceChildren(h('span', {cls:'lb'}, cfg.vec ? 'Komponenten' : 'Zeilen'), sel(m.r, cfg.vec ? [2, 3] : [1, 2, 3, 4], v => { resize(m, +v, m.c); draw(); }), ...(cfg.vec ? [] : [h('span', {cls:'lb'}, 'Spalten'), sel(m.c, [1, 2, 3, 4], v => { resize(m, m.r, +v); draw(); })]));
+    grid.style.gridTemplateColumns = 'repeat(' + m.c + ',minmax(0,1fr))'; grid.replaceChildren();
+    for (let i = 0; i < m.r * m.c; i++){ const c = tin(m.v[i] || '', '0', {cls:'tin cell'}); c.oninput = () => { m.v[i] = c.value; lsSet(cfg.key, store); }; grid.append(c); } };
+  const defText = n => { const m = store[n]; const q = x => '(' + (String(x).trim() || '0') + ')';
+    if (cfg.vec) return n + '=vektor(' + m.v.slice(0, m.r).map(q).join(';') + ')';
+    const rows = []; for (let i = 0; i < m.r; i++){ const row = []; for (let j = 0; j < m.c; j++) row.push(q(m.v[i * m.c + j])); rows.push('[' + row.join(';') + ']'); } return n + '=matrix([' + rows.join(';') + '])'; };
+  const run = async () => { out.replaceChildren(h('div', {cls:'lab'}, '⏳'));
+    for (const n of cfg.names){ const m = store[n]; if (!m || m.v.slice(0, m.r * m.c).every(x => String(x).trim() === '')) continue; const r = await ev(defText(n)); if (r.kind === 'err'){ showRes(out, r); return; } }
+    showRes(out, await ev(expr.value)); };
+  b.append(h('div', {cls:'tlead'}, cfg.lead), tabs, dims, grid, h('div', {cls:'lb'}, 'Rechnung'), expr, chipRow(cfg.chips, expr), busyBtn(h('button', {cls:'btn acc tgo'}, 'Berechnen'), run), out);
+  expr.onkeydown = e => { if (e.key === 'Enter') run(); }; draw(); }
+TOOLS.mat = {title:'Matrix', build(b){ gridTool(b, {key:'qm_mats', names:['A', 'B', 'C'], label:n => 'Mat' + n, def:'A*B', ph:'z. B. A*B', lead:'MatA, MatB, MatC definieren, dann rechnen.',
+  chips:[['MatA', 'A'], ['MatB', 'B'], ['MatC', 'C'], ['+', '+'], ['−', '-'], ['×', '*'], ['⁻¹', '^(-1)'], ['det', 'det('], ['Aᵀ', 'transp('], ['Rang', 'rang('], ['Spur', 'spur('], ['RREF', 'rref('], ['λ', 'eigenwerte('], ['inv', 'inv('], ['(', '('], [')', ')']]}); }};
+TOOLS.vec = {title:'Vektor', build(b){ gridTool(b, {key:'qm_vecs', vec:true, names:['a', 'b', 'c'], label:n => 'Vct' + n.toUpperCase(), def:'skalar(a;b)', ph:'z. B. kreuz(a;b)', lead:'VctA, VctB, VctC definieren (2 oder 3 Komponenten), dann rechnen.',
+  chips:[['VctA', 'a'], ['VctB', 'b'], ['VctC', 'c'], ['+', '+'], ['−', '-'], ['a·b', 'skalar('], ['a×b', 'kreuz('], ['|a|', 'norm('], ['∠', 'winkel('], ['Einheits-vektor', 'einheitsvektor('], [';', ';'], ['(', '('], [')', ')']]}); }};
+
+/* ---------- Statistik ---------- */
+const STYPES = [['1', '1-Var'], ['lin', 'a+bX'], ['quad', 'a+bX+cX²'], ['ln', 'a+b·lnX'], ['exp', 'a·e^(bX)'], ['ab', 'a·b^X'], ['pot', 'a·X^b'], ['inv', 'a+b/X']];
+TOOLS.stat = {title:'Statistik', build(b){
+  const S = lsGet('qm_stat', null) || {type:'1', freq:false, est:'', rows:[['', '', ''], ['', '', ''], ['', '', ''], ['', '', ''], ['', '', ''], ['', '', '']]};
+  const save = () => lsSet('qm_stat', S); const head = h('div'), tbl = h('div', {cls:'tscroll'}), out = h('div', {cls:'tres'}), estBox = h('div');
+  const two = () => S.type !== '1';
+  const draw = () => { head.replaceChildren(segBtns(STYPES, S.type, v => { S.type = v; save(); draw(); }), h('label', {cls:'chk'}, h('input', {type:'checkbox', checked:S.freq, onchange:e => { S.freq = e.target.checked; save(); draw(); }}), ' Frequenz (Freq)'));
+    const cols = two() ? ['X', 'Y'] : ['X']; if (S.freq) cols.push('Freq'); const idx = two() ? (S.freq ? [0, 1, 2] : [0, 1]) : (S.freq ? [0, 2] : [0]);
+    const t = h('table', {cls:'tbl'}); t.append(h('tr', null, h('th'), cols.map(c => h('th', null, c))));
+    S.rows.forEach((r, i) => t.append(h('tr', null, h('th', null, i + 1), idx.map(k => { const c = tin(r[k], '', {cls:'tin cell'}); c.oninput = () => { r[k] = c.value; save(); }; return h('td', null, c); }))));
+    tbl.replaceChildren(t); };
+  const collect = () => { const X = [], Y = [], F = []; S.rows.forEach(r => { const x = numIn(r[0]); if (Number.isNaN(x)) return; const y = numIn(r[1]); if (two() && Number.isNaN(y)) return; const f = S.freq ? numIn(r[2]) : 1; X.push(x); if (two()) Y.push(y); F.push(Number.isNaN(f) ? 1 : f); }); return {X, Y, F}; };
+  const kv = (k, v) => h('div', {cls:'kvr'}, h('span', {cls:'k'}, k), h('span', {cls:'v'}, fmtNum(v)));
+  const run = async () => { const {X, Y, F} = collect(); if (!X.length){ out.replaceChildren(h('pre', {cls:'terr'}, 'Bitte mindestens einen Wert eingeben.')); return; }
+    const est = two() && String(S.est).trim() !== '' ? {model:S.type, value:String(S.est).replace(',', '.')} : undefined;
+    const r = await post('/api/stat', {x:X, y:two() ? Y : undefined, f:S.freq ? F : undefined, est}); if (r.error){ showRes(out, r); return; }
+    const rows = [h('div', {cls:'sec'}, 'X-Werte'), kv('n', r.n), kv('x̄', r.xmean), kv('Σx', r.xsum), kv('Σx²', r.xsum2), kv('σx', r.xsigma), kv('sx', r.xs), kv('minX', r.xmin), kv('Q1', r.xq1), kv('Med', r.xmed), kv('Q3', r.xq3), kv('maxX', r.xmax)];
+    if (r.xmode && r.xmode.length) rows.push(kv('Modus', r.xmode.map(fmtNum).join(', ')));
+    if (two() && r.ymean !== undefined){ rows.push(h('div', {cls:'sec'}, 'Y-Werte'), kv('ȳ', r.ymean), kv('Σy', r.ysum), kv('Σy²', r.ysum2), kv('σy', r.ysigma), kv('sy', r.ys), kv('minY', r.ymin), kv('maxY', r.ymax), kv('Σxy', r.sumxy));
+      const m = r.reg && r.reg[S.type]; rows.push(h('div', {cls:'sec'}, 'Regression'));
+      if (!m) rows.push(h('pre', {cls:'terr'}, 'Mit diesen Werten nicht berechenbar.')); else { rows.push(h('div', {cls:'lab'}, m.name), kv('a', m.a), kv('b', m.b)); if (m.c !== undefined) rows.push(kv('c', m.c)); if (m.r !== undefined && m.r !== null) rows.push(kv('r', m.r), kv('r²', m.r * m.r)); }
+      if (est){ rows.push(h('div', {cls:'sec'}, 'Schätzwerte für ' + S.est), kv('ŷ (x = ' + S.est + ')', r.est_y), kv('x̂ (y = ' + S.est + ')', r.est_x)); } }
+    out.replaceChildren(h('div', {cls:'kv'}, rows)); };
+  const ctl = h('div', {cls:'trow'}, h('button', {cls:'btn', onclick:() => { S.rows.push(['', '', '']); save(); draw(); }}, '+ Zeile'), h('button', {cls:'btn', onclick:() => { if (S.rows.length > 1) S.rows.pop(); save(); draw(); }}, '− Zeile'), h('button', {cls:'btn del', onclick:() => { S.rows = S.rows.map(() => ['', '', '']); save(); draw(); }}, 'Leeren'));
+  const est = tin(S.est, 'x bzw. y für Schätzung (nur 2 Variablen)'); est.oninput = () => { S.est = est.value; save(); };
+  b.append(head, tbl, ctl, h('div', {cls:'lb'}, 'Schätzwert (optional)'), est, busyBtn(h('button', {cls:'btn acc tgo'}, 'Berechnen'), run), out); draw(); }};
+
+/* ---------- Verteilung ---------- */
+const DIST = {
+  norm:{name:'Normal', modes:{pd:['Dichte (PD)', [['x', 'x', ''], ['sigma', 'σ', '1'], ['mu', 'μ', '0']], v => 'normpdf(' + v.x + ';' + v.mu + ';' + v.sigma + ')'],
+    cd:['Verteilung (CD)', [['lo', 'Untere Grenze', '-oo'], ['hi', 'Obere Grenze', ''], ['sigma', 'σ', '1'], ['mu', 'μ', '0']], v => 'normcdf(' + v.lo + ';' + v.hi + ';' + v.mu + ';' + v.sigma + ')'],
+    inv:['Umkehr (InvN)', [['p', 'Fläche (links)', ''], ['sigma', 'σ', '1'], ['mu', 'μ', '0']], v => 'invnorm(' + v.p + ';' + v.mu + ';' + v.sigma + ')']}},
+  bin:{name:'Binomial', modes:{pd:['Einzelwert P(X=k)', [['x', 'k', ''], ['n', 'n', ''], ['p', 'p', '']], v => 'binompmf(' + v.n + ';' + v.p + ';' + v.x + ')'],
+    cd:['Kumuliert P(X≤k)', [['x', 'k', ''], ['n', 'n', ''], ['p', 'p', '']], v => 'binomcdf(' + v.n + ';' + v.p + ';' + v.x + ')']}},
+  poi:{name:'Poisson', modes:{pd:['Einzelwert P(X=k)', [['x', 'k', ''], ['l', 'λ', '']], v => 'poissonpmf(' + v.l + ';' + v.x + ')'],
+    cd:['Kumuliert P(X≤k)', [['x', 'k', ''], ['l', 'λ', '']], v => 'poissoncdf(' + v.l + ';' + v.x + ')']}}};
+TOOLS.dist = {title:'Verteilung', build(b){
+  const D = lsGet('qm_dist', null) || {t:'norm', m:'pd', v:{}}; const save = () => lsSet('qm_dist', D);
+  const head = h('div'), form = h('div'), out = h('div', {cls:'tres'});
+  const draw = () => { if (!DIST[D.t].modes[D.m]) D.m = 'pd'; const M = DIST[D.t].modes[D.m];
+    head.replaceChildren(segBtns(Object.keys(DIST).map(k => [k, DIST[k].name]), D.t, v => { D.t = v; save(); draw(); out.replaceChildren(); }), segBtns(Object.keys(DIST[D.t].modes).map(k => [k, DIST[D.t].modes[k][0]]), D.m, v => { D.m = v; save(); draw(); out.replaceChildren(); }));
+    form.replaceChildren(...M[1].map(f => { const key = D.t + D.m + f[0]; const i = tin(D.v[key] === undefined ? f[2] : D.v[key], f[2]); i.oninput = () => { D.v[key] = i.value; save(); }; i.onkeydown = e => { if (e.key === 'Enter') go2(); }; return h('div', {cls:'frow'}, h('span', {cls:'lb w'}, f[1]), i); })); };
+  const go2 = async () => { const M = DIST[D.t].modes[D.m], v = {}; for (const f of M[1]){ const key = D.t + D.m + f[0], val = (D.v[key] === undefined ? f[2] : D.v[key]).trim(); if (val === ''){ showRes(out, {kind:'err', msg:'Bitte „' + f[1] + '“ ausfüllen.'}); return; } v[f[0]] = '(' + val + ')'; } showRes(out, await ev(M[2](v))); };
+  b.append(head, form, busyBtn(h('button', {cls:'btn acc tgo'}, 'Berechnen'), go2), out); draw(); }};
+
+/* ---------- Tabelle ---------- */
+TOOLS.table = {title:'Tabelle', build(b){
+  const T = lsGet('qm_tbl', null) || {f:'x^2', g:'', x0:'0', x1:'5', step:'1'}; const save = () => lsSet('qm_tbl', T); const out = h('div', {cls:'tres'});
+  const row = (lab, key, ph) => { const i = tin(T[key], ph); i.oninput = () => { T[key] = i.value; save(); }; return h('div', {cls:'frow'}, h('span', {cls:'lb w'}, lab), i); };
+  const run = async () => { const r = await post('/api/table', {f:T.f, g:T.g, x0:T.x0, x1:T.x1, step:T.step}); if (r.error || r.kind === 'err'){ showRes(out, r); return; }
+    const t = h('table', {cls:'tbl'}); t.append(h('tr', null, h('th', null, 'x'), r.keys.map(k => h('th', null, k + '(x)')))); r.rows.forEach(rw => t.append(h('tr', null, h('td', null, fmtNum(rw.x)), r.keys.map(k => h('td', null, fmtNum(rw[k])))))); out.replaceChildren(h('div', {cls:'tscroll tall'}, t)); };
+  b.append(row('f(x)', 'f', 'z. B. x^2-3'), row('g(x)', 'g', 'optional'), row('Start', 'x0', '0'), row('Ende', 'x1', '5'), row('Schritt', 'step', '1'), busyBtn(h('button', {cls:'btn acc tgo'}, 'Tabelle erstellen'), run), out); }};
+
+/* ---------- Tabellenkalkulation ---------- */
+TOOLS.sheet = {title:'Tabellenkalkulation', build(b){
+  const cells = lsGet('qm_sheet', {}), COLS = ['A', 'B', 'C', 'D', 'E'], NR = 20, vcell = {}; let timer = null;
+  const info = h('div', {cls:'lab'}, 'Zahlen oder Formeln mit „=“, z. B. =A1+B1 oder =summe(A1:A5)'); const t = h('table', {cls:'tbl sht'}); t.append(h('tr', null, h('th'), COLS.map(c => h('th', null, c))));
+  async function recalc(){ const r = await post('/api/sheet', {cells}); if (r.error){ info.textContent = r.error; return; } info.textContent = 'Zahlen oder Formeln mit „=“, z. B. =A1+B1 oder =summe(A1:A5)';
+    Object.keys(vcell).forEach(ref => { const c = r.cells[ref], sv = vcell[ref], tx = String(cells[ref] || '').trim(); if (!c || tx === ''){ sv.textContent = ''; sv.className = 'sv'; } else if (c.err){ sv.textContent = c.err; sv.className = 'sv e'; } else { const val = c.d || c.v; if (tx.charAt(0) === '=' && (val === 'zoo' || /nan/i.test(val))){ sv.textContent = 'Math ERROR'; sv.className = 'sv e'; } else { sv.textContent = tx.charAt(0) === '=' ? val : ''; sv.className = 'sv'; } } }); }
+  for (let r = 1; r <= NR; r++) t.append(h('tr', null, h('th', null, r), COLS.map(c => { const ref = c + r, i = tin(cells[ref] || '', '', {cls:'tin cell'}), sv = h('div', {cls:'sv'}); vcell[ref] = sv; i.oninput = () => { cells[ref] = i.value; lsSet('qm_sheet', cells); clearTimeout(timer); timer = setTimeout(recalc, 350); }; return h('td', null, i, sv); })));
+  b.append(info, h('div', {cls:'tscroll tall'}, t), h('div', {cls:'trow'}, h('button', {cls:'btn acc', onclick:recalc}, 'Berechnen'), h('button', {cls:'btn del', onclick:() => { Object.keys(cells).forEach(k => delete cells[k]); lsSet('qm_sheet', cells); b.innerHTML = ''; TOOLS.sheet.build(b); }}, 'Alles löschen')));
+  if (Object.keys(cells).length) recalc(); }};
+
+/* ---------- Gleichung / Funktion + Ungleichung ---------- */
+const VN = ['x', 'y', 'z', 't'], PN = ['a', 'b', 'c', 'd', 'e'];
+const polyText = (c, n) => { const t = []; for (let i = 0; i <= n; i++){ const e = n - i; t.push('(' + (String(c[i] || '').trim() || '0') + ')' + (e === 0 ? '' : e === 1 ? '*x' : '*x^' + e)); } return t.join('+'); };
+TOOLS.eqn = {title:'Gleichung / Funktion', build(b){
+  const E = lsGet('qm_eqn', null) || {k:'lgs2', c:{}}; const save = () => lsSet('qm_eqn', E); const head = h('div'), form = h('div'), out = h('div', {cls:'tres'});
+  const KINDS = [['lgs2', '2 Unbek.'], ['lgs3', '3 Unbek.'], ['lgs4', '4 Unbek.'], ['p2', 'Polynom 2'], ['p3', 'Polynom 3'], ['p4', 'Polynom 4']];
+  const val = key => E.c[key] || '';
+  const draw = () => { head.replaceChildren(segBtns(KINDS, E.k, v => { E.k = v; save(); draw(); out.replaceChildren(); }));
+    const mk = (key, ph) => { const i = tin(val(key), ph || '0', {cls:'tin cf'}); i.oninput = () => { E.c[key] = i.value; save(); }; return i; };
+    if (E.k.slice(0, 3) === 'lgs'){ const n = +E.k.slice(3); form.replaceChildren(h('div', {cls:'tlead'}, 'a·x + b·y + … = d'), ...Array.from({length:n}, (_, i) => h('div', {cls:'lrow'}, Array.from({length:n}, (_, j) => [mk(E.k + 'c' + i + j), h('span', {cls:'vn'}, VN[j] + (j < n - 1 ? ' +' : ' ='))]), mk(E.k + 'r' + i)))); }
+    else { const n = +E.k.slice(1); form.replaceChildren(h('div', {cls:'tlead'}, 'a·xⁿ + … + c = 0'), h('div', {cls:'lrow'}, Array.from({length:n + 1}, (_, i) => { const e = n - i; return [mk(E.k + PN[i]), h('span', {cls:'vn'}, e === 0 ? '= 0' : e === 1 ? 'x +' : 'x' + '²³⁴'[e - 2] + ' +')]; }))); } };
+  const run = async () => { let text;
+    if (E.k.slice(0, 3) === 'lgs'){ const n = +E.k.slice(3), eqs = []; for (let i = 0; i < n; i++){ const t = []; for (let j = 0; j < n; j++) t.push('(' + (val(E.k + 'c' + i + j).trim() || '0') + ')*' + VN[j]); eqs.push(t.join('+') + '=(' + (val(E.k + 'r' + i).trim() || '0') + ')'); } text = eqs.join('; '); }
+    else { const n = +E.k.slice(1), c = []; for (let i = 0; i <= n; i++) c.push(val(E.k + PN[i])); text = polyText(c, n) + '=0'; }
+    showRes(out, await ev(text)); };
+  b.append(head, form, busyBtn(h('button', {cls:'btn acc tgo'}, 'Lösen'), run), out); draw(); }};
+TOOLS.ineq = {title:'Ungleichung', build(b){
+  const E = lsGet('qm_ineq', null) || {n:2, op:'>', c:{}}; const save = () => lsSet('qm_ineq', E); const head = h('div'), form = h('div'), out = h('div', {cls:'tres'});
+  const OPS = [['<', '<'], ['>', '>'], ['<=', '≤'], ['>=', '≥']];
+  const draw = () => { head.replaceChildren(segBtns([[2, 'Grad 2'], [3, 'Grad 3'], [4, 'Grad 4']], +E.n, v => { E.n = +v; save(); draw(); out.replaceChildren(); }), segBtns(OPS, E.op, v => { E.op = v; save(); draw(); }));
+    form.replaceChildren(h('div', {cls:'tlead'}, 'a·xⁿ + … + c  ' + OPS.find(o => o[0] === E.op)[1] + '  0'), h('div', {cls:'lrow'}, Array.from({length:E.n + 1}, (_, i) => { const e = E.n - i, key = E.n + PN[i], inp = tin(E.c[key] || '', '0', {cls:'tin cf'}); inp.oninput = () => { E.c[key] = inp.value; save(); }; return [inp, h('span', {cls:'vn'}, e === 0 ? '' : e === 1 ? 'x +' : 'x' + '²³⁴'[e - 2] + ' +')]; }))); };
+  const run = async () => { const c = []; for (let i = 0; i <= E.n; i++) c.push(E.c[E.n + PN[i]] || ''); showRes(out, await ev(polyText(c, E.n) + E.op + '0')); };
+  b.append(head, form, busyBtn(h('button', {cls:'btn acc tgo'}, 'Lösen'), run), out); draw(); }};
+
+/* ---------- Verifizieren ---------- */
+TOOLS.verify = {title:'Verifizieren', build(b){
+  const i = tin(lsGet('qm_ver', ''), 'z. B. sin(30)=1/2   oder   2^10>1000'), out = h('div', {cls:'tres'});
+  const run = async () => { lsSet('qm_ver', i.value); const r = await ev(i.value); if (r.kind === 'err'){ showRes(out, r); return; }
+    const t = r.main || ''; if (/Wahr|Allgemeing/i.test(t)) out.replaceChildren(h('div', {cls:'tbig ok'}, 'WAHR')); else if (/Falsch|Keine L/i.test(t)) out.replaceChildren(h('div', {cls:'tbig no'}, 'FALSCH'));
+    else { showRes(out, r); out.prepend(h('div', {cls:'lab'}, 'Aussage enthält Variablen – Lösungsmenge:')); } };
+  i.onkeydown = e => { if (e.key === 'Enter') run(); };
+  b.append(h('div', {cls:'tlead'}, 'Aussage mit =, <, >, ≤ oder ≥ eingeben – der Rechner prüft, ob sie wahr ist.'), i, chipRow([['=', '='], ['<', '<'], ['>', '>'], ['≤', '<='], ['≥', '>='], ['(', '('], [')', ')'], ['√', 'sqrt('], ['sin', 'sin('], ['^', '^']], i), busyBtn(h('button', {cls:'btn acc tgo'}, 'Prüfen'), run), out); }};
+
+/* ---------- Verhältnisse ---------- */
+TOOLS.ratio = {title:'Verhältnisse', build(b){
+  const R = lsGet('qm_ratio', null) || {f:'colon', v:['', '', '', '']}; const save = () => lsSet('qm_ratio', R); const head = h('div'), form = h('div'), out = h('div', {cls:'tres'});
+  const draw = () => { head.replaceChildren(segBtns([['colon', 'A : B = X : D'], ['frac', 'A / B = X / D']], R.f, v => { R.f = v; save(); draw(); out.replaceChildren(); }));
+    const mk = k => { const i = tin(R.v[k], 'X', {cls:'tin cf'}); i.oninput = () => { R.v[k] = i.value; save(); }; return i; }; const op = R.f === 'colon' ? ':' : '/';
+    form.replaceChildren(h('div', {cls:'tlead'}, 'Genau ein Feld leer lassen – das ist die gesuchte Größe X.'), h('div', {cls:'lrow ratio'}, mk(0), h('span', {cls:'vn'}, op), mk(1), h('span', {cls:'vn'}, '='), mk(2), h('span', {cls:'vn'}, op), mk(3))); };
+  const run = async () => { const e = R.v.map((x, k) => [x.trim(), k]).filter(a => a[0] === ''); if (e.length !== 1){ showRes(out, {kind:'err', msg:'Genau ein Feld muss leer sein (das ist X).'}); return; }
+    const w = R.v.map(x => x.trim() === '' ? 'x' : '(' + x.trim() + ')'); showRes(out, await ev('loese(' + w[0] + '/' + w[1] + '=' + w[2] + '/' + w[3] + ';x)')); };
+  b.append(head, form, busyBtn(h('button', {cls:'btn acc tgo'}, 'Berechnen'), run), out); draw(); }};
+
+/* ---------- Basis-N (wie Casio: 32 Bit, DEZ/HEX/BIN/OKT, and/or/xor/xnor/not/neg) ---------- */
+function bnEval(src, base){
+  const s = src.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-'), toks = [], W = v => BigInt.asIntN(32, v), digs = '0123456789ABCDEF'.slice(0, base); let i = 0;
+  while (i < s.length){ const c = s[i]; if (/\s/.test(c)){ i++; continue; }
+    const kw = ['xnor', 'xor', 'and', 'or', 'not', 'neg'].find(k => s.slice(i, i + k.length).toLowerCase() === k);
+    if (kw){ toks.push({w:kw}); i += kw.length; continue; }
+    if (digs.indexOf(c.toUpperCase()) >= 0){ let v = 0n; while (i < s.length && digs.indexOf(s[i].toUpperCase()) >= 0){ v = v * BigInt(base) + BigInt(digs.indexOf(s[i].toUpperCase())); i++; }
+      if (v > (base === 10 ? 2147483647n : 4294967295n)) throw new Error('Math ERROR'); toks.push({n:W(v)}); continue; }
+    if ('+-*/()'.indexOf(c) >= 0){ toks.push({o:c}); i++; continue; }
+    throw new Error('Syntax ERROR'); }
+  let p = 0; const peek = () => toks[p], take = () => toks[p++], isW = (t, ...ws) => !!t && !!t.w && ws.indexOf(t.w) >= 0, isO = (t, ...os) => !!t && !!t.o && os.indexOf(t.o) >= 0;
+  const prim = () => { const t = take(); if (!t) throw new Error('Syntax ERROR'); if (t.n !== undefined) return t.n; if (t.o === '('){ const v = orx(); const c = take(); if (!c || c.o !== ')') throw new Error('Syntax ERROR'); return v; } throw new Error('Syntax ERROR'); };
+  const un = () => { const t = peek(); if (isW(t, 'not')){ take(); return W(~un()); } if (isW(t, 'neg')){ take(); return W(-un()); } if (isO(t, '-')){ take(); return W(-un()); } if (isO(t, '+')){ take(); return un(); } return prim(); };
+  const mul = () => { let a = un(); while (isO(peek(), '*', '/')){ const o = take().o, b = un(); if (o === '/'){ if (b === 0n) throw new Error('Math ERROR'); a = W(a / b); } else a = W(a * b); } return a; };
+  const add = () => { let a = mul(); while (isO(peek(), '+', '-')){ const o = take().o, b = mul(); a = W(o === '+' ? a + b : a - b); } return a; };
+  const andx = () => { let a = add(); while (isW(peek(), 'and')){ take(); a = W(a & add()); } return a; };
+  const orx = () => { let a = andx(); while (isW(peek(), 'or', 'xor', 'xnor')){ const o = take().w, b = andx(); a = o === 'or' ? W(a | b) : o === 'xor' ? W(a ^ b) : W(~(a ^ b)); } return a; };
+  if (!toks.length) throw new Error('Syntax ERROR'); const r = orx(); if (p < toks.length) throw new Error('Syntax ERROR'); return r; }
+function bnForms(v){ const u = BigInt.asUintN(32, v), n = v < 0n, u2 = (n ? u : v);
+  const bin = (() => { let s = u2.toString(2); s = s.padStart(Math.ceil(s.length / 4) * 4, '0'); return s.replace(/(.{4})(?=.)/g, '$1 '); })();
+  return [[10, 'DEZ', v.toString()], [16, 'HEX', u2.toString(16).toUpperCase()], [2, 'BIN', bin], [8, 'OKT', u2.toString(8)]]; }
+TOOLS.basis = {title:'Basis-N', build(b){
+  let base = lsGet('qm_bnbase', 10); const disp = tin('', 'Ausdruck in der gewählten Basis', {inputmode:'none'}), out = h('div', {cls:'tres'}), seg = h('div'), pad = h('div', {cls:'bnk'});
+  const run = () => { lsSet('qm_bnbase', base); try { const v = bnEval(disp.value, base); out.replaceChildren(h('div', {cls:'bnr'}, bnForms(v).map(a => h('div', {cls:'bnl' + (a[0] === base ? ' on' : '')}, h('span', {cls:'k'}, a[1]), h('span', {cls:'v'}, a[2]))))); } catch(e){ out.replaceChildren(h('pre', {cls:'terr'}, e.message || 'Fehler')); } };
+  const draw = () => { seg.replaceChildren(segBtns([[10, 'DEC'], [16, 'HEX'], [2, 'BIN'], [8, 'OCT']], base, v => { base = +v; lsSet('qm_bnbase', base); draw(); }));
+    const keys = []; '0123456789ABCDEF'.split('').forEach(d => keys.push([d, d, '0123456789ABCDEF'.indexOf(d) < base]));
+    [['(', '(', 1], [')', ')', 1], ['+', '+', 1], ['−', '-', 1], ['×', '*', 1], ['÷', '/', 1], ['and', ' and ', 1], ['or', ' or ', 1], ['xor', ' xor ', 1], ['xnor', ' xnor ', 1], ['not', ' not ', 1], ['neg', ' neg ', 1]].forEach(k => keys.push(k));
+    pad.replaceChildren(...keys.map(k => h('button', {cls:'bk' + (k[2] ? '' : ' off'), disabled:!k[2], onclick:() => { buzz(4); insertAt(disp, k[1]); }}, k[0])), h('button', {cls:'bk del', onclick:() => { buzz(4); disp.value = disp.value.slice(0, -1); }}, 'DEL'), h('button', {cls:'bk del', onclick:() => { buzz(); disp.value = ''; out.replaceChildren(); }}, 'AC'), h('button', {cls:'bk acc', onclick:() => { buzz(); run(); }}, '='));
+    if (disp.value) run(); };
+  disp.onkeydown = e => { if (e.key === 'Enter') run(); };
+  b.append(h('div', {cls:'tlead'}, '32-Bit-Rechnung wie beim Casio: Zahlen in der gewählten Basis eingeben (Rang: not/neg, × ÷, + −, and, or/xor/xnor).'), seg, disp, pad, out); draw(); }};
+
+/* ---------- Dialoge: CALC, SOLVE, CONST ---------- */
+const CONSTS = __CONSTS__;
+function dlgOpen(title, fn){ $('#dTitle').textContent = title; const body = $('#dBody'); body.innerHTML = ''; fn(body); $('#dsheet').classList.add('on'); $('#back2').classList.add('on'); }
+const curExpr = () => inp.value.trim();
+const frow = (lab, i) => h('div', {cls:'frow'}, h('span', {cls:'lb w'}, lab), i);
+async function dlgCalc(){ const text = curExpr();
+  if (!text){ dlgOpen('CALC', b => b.append(h('div', {cls:'tlead'}, 'Erst im Rechner einen Ausdruck mit Variablen eingeben (z. B. 2x+y), dann CALC drücken.'))); return; }
+  const cv = await post('/api/calcvars', {text}), vs = cv.vars || [];
+  dlgOpen('CALC', b => { const out = h('div', {cls:'tres'}), ins = {}; b.append(h('div', {cls:'tlead mono'}, text)); if (!vs.length) b.append(h('div', {cls:'lab'}, 'Der Ausdruck enthält keine Variablen.'));
+    vs.forEach(v => { ins[v.name] = tin(v.value, 'Wert'); b.append(frow(v.name + ' =', ins[v.name])); });
+    b.append(busyBtn(h('button', {cls:'btn acc tgo'}, 'Berechnen'), async () => { const values = {}; Object.keys(ins).forEach(k => values[k] = ins[k].value); showRes(out, await post('/api/calc', {text, values})); }), out); }); }
+function dlgSolve(){ const text = curExpr();
+  dlgOpen('SOLVE', b => { if (!text){ b.append(h('div', {cls:'tlead'}, 'Erst im Rechner eine Gleichung eingeben (z. B. cos(x)=x), dann SOLVE drücken.')); return; }
+    const vr = tin('x', 'Variable'), s0 = tin('1', 'Startwert'), out = h('div', {cls:'tres'});
+    b.append(h('div', {cls:'tlead mono'}, text), frow('Variable', vr), frow('Startwert', s0), busyBtn(h('button', {cls:'btn acc tgo'}, 'Lösen'), async () => {
+      const k = text.indexOf('='), eqn = k >= 0 ? text : text + '=0', f = k >= 0 ? '(' + text.slice(0, k) + ')-(' + text.slice(k + 1) + ')' : text, v = vr.value.trim() || 'x';
+      const r = await ev('nloese(' + f + ';' + v + ';' + (s0.value.trim() || '1') + ')'); const ok = showRes(out, r); if (ok) out.prepend(h('div', {cls:'lab'}, 'Numerische Lösung  ' + v + ' ='));
+      const ex = await ev('loese(' + eqn + ';' + v + ')'); if (ex.kind !== 'err'){ out.append(h('div', {cls:'lab'}, 'Exakt')); const bx = h('div'); showRes(bx, ex); out.append(bx); } }), out); }); }
+function dlgOptn(){ dlgOpen('OPTN – Optionen', b => { const out = h('div', {cls:'tres'});
+  const ins = t => () => { press(t); closeDlg(); $('#back2').classList.remove('on'); buzz(); };
+  const grid = items => h('div', {cls:'optg'}, items.map(a => h('button', {cls:'chip', onclick:a[1]}, a[0])));
+  const run = async t => { buzz(4); showRes(out, await ev(t)); };
+  const r1 = tin('1', 'von'), r2 = tin('6', 'bis');
+  b.append(h('div', {cls:'lb'}, 'Umrechnen / Runden / Betrag'), grid([['Pol(', ins('<FN:Pol:pol:2>')], ['Rec(', ins('<FN:Rec:rec:2>')], ['▶DMS', ins('<FN:DMS:dms:1>')], ['DMS→', ins('<FN:DMS:dmsin:3>')], ['Int', ins('<FN:Int:ganzteil:1>')], ['Intg', ins('<FN:Intg:boden:1>')], ['Rnd', ins('<FN:Rnd:rnd:1>')], ['Abs', ins('<ABS>')], ['÷R', ins('<FN:÷R:divrest:2>')]]),
+    h('div', {cls:'lb'}, 'Zufall'), grid([['Ran#', () => run('zufall()')]]), h('div', {cls:'frow'}, h('span', {cls:'lb w'}, 'RanInt#'), r1, r2), grid([['RanInt# würfeln', () => run('ranint(' + r1.value + ';' + r2.value + ')')]]),
+    h('div', {cls:'lb'}, 'Speicher (M)'), grid([['M+', () => run('M+')], ['M−', () => run('M-')], ['MC', () => run('M=0')], ['M einfügen', ins('M')]]), out); }); }
+function dlgConst(){ dlgOpen('CONST – Konstanten', b => { const q = tin('', 'Suchen …'), list = h('div', {cls:'clist'});
+  const draw = () => { const s = q.value.toLowerCase(); list.replaceChildren(...CONSTS.filter(c => !s || (c[1] + ' ' + c[2] + ' ' + c[0]).toLowerCase().indexOf(s) >= 0).map(c => h('button', {cls:'crow', onclick:() => { press(c[0]); closeDlg(); $('#back2').classList.remove('on'); buzz(); }}, h('span', {cls:'csym'}, c[1]), h('span', {cls:'cnm'}, c[2]), h('span', {cls:'cval'}, c[3].replace('.', st.dec ? ',' : '.') + ' ' + c[4])))); };
+  q.oninput = draw; b.append(q, list); draw(); }); }
+
 /* Start */
 $('#helptxt').textContent = HELP;
 applyTheme(); renderHist(); renderVars(); showWelcome(); renderAlg(); renderSliders(); syncBar(); unitsInit(); go('calc');
@@ -3036,6 +3380,7 @@ boot();
 PAGE = (PAGE_TEMPLATE
         .replace("__KEYPADS__", json.dumps(KEYPADS, ensure_ascii=False))
         .replace("__HELP__", json.dumps(HELP_TEXT, ensure_ascii=False))
+        .replace("__CONSTS__", json.dumps([list(c) for c in _KC], ensure_ascii=False))
         .replace("__UNITS__", json.dumps(EDB.DB, ensure_ascii=False)))
 
 
