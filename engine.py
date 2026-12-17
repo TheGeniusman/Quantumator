@@ -1012,7 +1012,7 @@ class Engine:
         A("poissonpmf", lambda l, k: sp.exp(-l) * l ** k / sp.factorial(k))
 
 
-        # ── Casio-Funktionen: Pol/Rec, DMS, Int, ÷R, Rnd, Quartile, Verteilungen, Logik, Konstanten ──
+        # ── Zusatzfunktionen: Polar/Kartesisch, Grad-Min-Sek, Ganzteil, Rest-Division, Runden, Quartile, Verteilungen, Logik, Konstanten ──
         def pol(x, y):
             x, y = sp.sympify(x), sp.sympify(y)
             r, th = sp.simplify(sp.sqrt(x ** 2 + y ** 2)), tout(sp.atan2(y, x))
@@ -1086,7 +1086,7 @@ class Engine:
         A("poissoncdf", lambda l, k: sp.Add(*[sp.exp(-l) * l ** j / sp.factorial(j) for j in range(int(k) + 1)]))
         A("einheitsvektor", lambda v: v / v.norm())
 
-        # Logik / Basis-N
+        # Logik / Zahlensysteme
         A("und", lambda a, b: sp.Integer(int(a) & int(b)))
         A("oder", lambda a, b: sp.Integer(int(a) | int(b)))
         A("xor", lambda a, b: sp.Integer(int(a) ^ int(b)))
@@ -1095,7 +1095,7 @@ class Engine:
         A("neg", lambda a: sp.Integer(-int(a)))
         A("basisn", lambda a: Raw(S.basis_lines(int(a))))
 
-        # Physikalische Konstanten (CONST)
+        # Physikalische Konstanten
         for cid, csym, cname, cval, cunit in CONSTANTS:
             ns[cid] = sp.Float(cval, 17) if ("." in cval or "e" in cval) else sp.Integer(int(cval))
 
@@ -1603,7 +1603,7 @@ class Engine:
         return self._fin("area", params, js=self._js(f, params),
                          lo=self._js(self._pe(args[1], G), params), hi=self._js(self._pe(args[2], G), params))
 
-    # ───────────── Casio-Zusatzfunktionen: Darstellungen, CALC, Statistik, Tabelle, Tabellenkalkulation ─────────────
+    # ───────────── Zusatzfunktionen: Darstellungen, Werte einsetzen, Statistik, Wertetabelle, Tabellenblatt ─────────────
     def basis_lines(self, n):
         m = n & 0xFFFFFFFF if n < 0 else n
         return "DEZ  %d\nHEX  %s\nBIN  %s\nOKT  %s" % (n, format(m, "X"), format(m, "b"), format(m, "o"))
@@ -1636,7 +1636,7 @@ class Engine:
         return [self._parse(conv_group(s), ns, evaluate=False, gl=self.GL_PREVIEW)]
 
     def calc_vars(self, text):
-        """CALC: alle Variablen im Ausdruck (mit aktuellem Speicherwert als Vorschlag)."""
+        """Werte einsetzen: alle Variablen im Ausdruck (mit aktuellem Speicherwert als Vorschlag)."""
         names = set()
         for it in self._preview_items(text):
             if isinstance(it, sp.Basic):
@@ -1798,7 +1798,7 @@ class Engine:
         return {"rows": rows, "keys": [k for k, _ in funcs]}
 
     def sheet_eval(self, cells):
-        """Tabellenkalkulation: Zellen A1…J99, Formeln mit '=', Bereiche A1:A5 (z. B. =summe(A1:A5))."""
+        """Tabellenblatt: Zellen A1…J99, Formeln mit '=', Bereiche A1:A5 (z. B. =summe(A1:A5))."""
         vals, state, out = {}, {}, {}
         ref_re, rng_re = re.compile(r"\b([A-J])(\d{1,2})\b"), re.compile(r"\b([A-J])(\d{1,2})\s*:\s*([A-J])(\d{1,2})\b")
 
@@ -2008,7 +2008,7 @@ class Engine:
                 extra.append(("Hinweis", "Unbekannte Funktion: %s – Tippfehler? "
                                          "(Hilfe → Funktionsliste)" % ", ".join(und)))
         if self.basisn and isinstance(val, sp.Integer):
-            extra.append(("Basis-N", self.basis_lines(int(val))))
+            extra.append(("Zahlensysteme", self.basis_lines(int(val))))
         return {"kind": "ok", "input": raw, "main": main, "extra": extra, "value": newans,
                 "tex": self._safe(lambda: self.render_tex(v)), "itex": self.preview_tex(raw),
                 "alt": self._safe(lambda: self.alt_forms(val)) or {}}

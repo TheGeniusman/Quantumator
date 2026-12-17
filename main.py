@@ -259,7 +259,7 @@ BEISPIELE
                 hex(255) · vonbasis("FF";16) · fib(30)
  Statistik      mittel(1;2;3;4) · stabw(2;4;4;5) · normcdf(1)
 
-GRAPH (wie GeoGebra – Reiter „Graph“, jede Zeile = ein Objekt)
+GRAPH (Reiter „Graph“, jede Zeile = ein Objekt)
  Funktionen    f(x)=sin(x) · x^2-2 · y=sqrt(x) · g(x)=a*f(x)+1
                (Funktionen dürfen aufeinander aufbauen, f′(x) = Ableitung)
  Schieberegler a=2 legt einen an; jeder unbekannte Buchstabe (a, b, k …)
@@ -920,29 +920,26 @@ body[data-view=calc] main{overflow:hidden}
 .kb.on{background:linear-gradient(135deg,var(--kacc),var(--kacc2));color:var(--kaccfg)}
 @media (orientation:portrait) and (max-height:700px){.mfbox{height:58px;font-size:22px}}
 @media (orientation:landscape) and (min-width:520px){.mfbox{height:clamp(56px,18vh,84px)}}
-/* ===== Casio-Modi ===== */
+/* ===== Modi ===== */
 .kbcol{display:flex;flex-direction:column;gap:4px;flex:0 0 auto}
 .kb.mnu{font-size:9px;font-weight:800;letter-spacing:.3px;padding:0}
 .mtag{display:inline-block;margin:0 6px 4px 0;border:1px solid var(--line2);background:var(--kop);color:var(--text);font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;touch-action:manipulation}
 .mtag.xc{background:var(--kdel);color:var(--kdelfg)}
-.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
-.mextra{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .optg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
-.mtile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:76px;border:1.5px solid var(--line2);background:var(--kfn);color:var(--text);border-radius:14px;padding:6px 3px;touch-action:manipulation;transition:transform .12s}
-.mtile:active{transform:scale(.94)}
-.mtile.on{background:linear-gradient(135deg,var(--kacc),var(--kacc2));color:var(--kaccfg);border-color:var(--kacc)}
-.mtile .mkey{position:absolute;right:5px;bottom:3px;font-size:10px;font-weight:800;opacity:.7}
-.mtile .mic{display:flex;align-items:center;justify-content:center;height:36px;font:800 14px/1.05 ui-monospace,monospace;text-align:center}
-.mtile .mic svg{width:28px;height:28px}
-.mtile .mic small{font-size:11px;line-height:1.1}
-.mtile .mic.bigl{font-size:14px;letter-spacing:.5px}
-.mtile .mnm{font-size:9.5px;font-weight:700;line-height:1.15;text-align:center;hyphens:auto}
-.mtile.xt{min-height:64px;padding:4px 2px}
-.mtile.xt .mnm{font-size:8.5px}
-.mtile.xt .mic.bigl{font-size:12px}
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .seg button{border:1.5px solid var(--line2);background:var(--kop);color:var(--text);font:700 12.5px system-ui,sans-serif;padding:8px 11px;border-radius:999px;touch-action:manipulation}
 .seg button.on{background:linear-gradient(135deg,var(--kacc),var(--kacc2));color:var(--kaccfg);border-color:var(--kacc)}
+.mhead{margin:12px 2px 6px;font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--dim)}
+.mlist{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mrow{display:flex;align-items:center;gap:10px;text-align:left;border:1.5px solid var(--line2);background:var(--kfn);color:var(--text);border-radius:14px;padding:9px 10px;touch-action:manipulation;min-width:0}
+.mrow:active{transform:scale(.97)}
+.mrow.on{border-color:var(--kacc);background:var(--kop)}
+.mbadge{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--kacc),var(--kacc2));color:var(--kaccfg)}
+.mbadge svg{width:22px;height:22px}
+.mtxt{display:flex;flex-direction:column;min-width:0}
+.mtxt b{font-size:12.5px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}
+.mtxt small{font-size:10.5px;color:var(--dim);line-height:1.25}
+@media (min-width:700px),(max-height:520px){.mlist{grid-template-columns:repeat(3,1fr)}}
 .thead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .thead b{font-size:15px;color:var(--text)}
 .thead .btn{flex:0 0 auto;padding:8px 12px}
@@ -1000,7 +997,6 @@ body[data-view=calc] main{overflow:hidden}
 .cval{grid-area:v;font:600 11.5px ui-monospace,monospace;color:var(--dim)}
 .sheet#dsheet{z-index:23}
 #msheet,#dsheet{max-height:92dvh;overflow-y:auto}
-@media (max-height:520px){.mgrid{grid-template-columns:repeat(7,1fr)}.mtile{min-height:60px}.mtile .mic{height:28px}.mtile .mnm{font-size:8.5px}.mextra{grid-template-columns:repeat(5,1fr)}}
 .tbl.sht td{min-width:84px}
 
 </style>
@@ -1025,7 +1021,7 @@ body[data-view=calc] main{overflow:hidden}
  <section class="view on" id="v-calc">
   <div class="frame pattern dsp"><div class="inner">
    <div class="irow"><div id="mf" class="mfbox empty" aria-label="Rechnung eingeben"></div>
-   <div class="kbcol"><button class="kb" id="kbBtn" aria-label="Systemtastatur">⌨</button><button class="kb mnu" id="menuBtn" aria-label="Menü (Modi)">MENU</button></div></div>
+   <div class="kbcol"><button class="kb" id="kbBtn" aria-label="Systemtastatur">⌨</button><button class="kb mnu" id="menuBtn" aria-label="Modi und Werkzeuge">Modi</button></div></div>
    <input id="mfin" class="mfin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
    <div id="status"></div><div id="modeRow"></div>
    <div id="result"></div>
@@ -1097,7 +1093,7 @@ body[data-view=calc] main{overflow:hidden}
 </div>
 <div class="back" id="back"></div>
 <div class="back" id="back2"></div>
-<div class="sheet" id="msheet"><div class="grab"></div><h3>MENÜ · MODI</h3><div class="mgrid" id="mgrid"></div><div class="mextra" id="mextra"></div></div>
+<div class="sheet" id="msheet"><div class="grab"></div><h3>Modi &amp; Werkzeuge</h3><div id="mgrid"></div><div id="mextra"></div></div>
 <div class="sheet" id="dsheet"><div class="grab"></div><h3 id="dTitle"></h3><div id="dBody"></div></div>
 <div class="sheet" id="sheet"><div class="grab"></div><h3>EINSTELLUNGEN</h3><div id="srows"></div><div class="ver">Quantumator 1.2 · rechnet 100 % offline auf diesem Gerät</div></div>
 <script>
@@ -1129,10 +1125,10 @@ $('#tAngle').onclick = () => { st.ang = ({deg:'rad', rad:'gon', gon:'deg'})[st.a
 /* Einstellungen */
 const SET = [
  {k:'ang', t:'Winkeleinheit', o:[['deg','Grad °'],['rad','Bogenmaß rad'],['gon','Gon g']]},
- {k:'numfmt', t:'Zahlenformat (Norm / Fix / Sci / Eng)', o:[['norm','Norm'],['fix','Fix'],['sci','Sci'],['eng','Eng']]},
- {k:'exfmt', t:'Ergebnisanzeige (S⇔D)', o:[['ex','Exakt'],['dec','Dezimal']]},
- {k:'mixed', t:'Brüche', o:[[false,'Unecht'],[true,'Gemischt (a b/c)']]},
- {k:'cx', t:'Komplexes Ergebnis', o:[['cart','a+bi'],['polar','r∠θ']]},
+ {k:'numfmt', t:'Zahlenschreibweise', o:[['norm','Automatisch'],['fix','Feste Stellen'],['sci','Wissenschaftlich'],['eng','Technisch']]},
+ {k:'exfmt', t:'Ergebnisanzeige', o:[['ex','Exakt'],['dec','Dezimal']]},
+ {k:'mixed', t:'Brüche', o:[[false,'Unecht'],[true,'Gemischt (2 1/3)']]},
+ {k:'cx', t:'Komplexe Zahlen', o:[['cart','a + bi'],['polar','Betrag ∠ Winkel']]},
  {k:'dec', t:'Dezimaltrenner', o:[[true,'Komma ,'],[false,'Punkt .']]},
  {k:'digits', t:'Nachkommastellen (Näherung)', o:[6,10,15,20,30,50,100].map(v => [v, String(v)])},
  {k:'dark', t:'Design', o:[[false,'☀ Tag (Gold)'],[true,'☾ Nacht (Blau)']]},
@@ -1163,7 +1159,7 @@ function go(v){
 navBtns.forEach(b => b.onclick = () => { go(b.dataset.v); buzz(); });
 
 /*MF-BEGIN*/
-/* ===== Natürlicher Formel-Editor (wie Casio „MathI“): Baum aus Zeilen (Row) und Knoten (Node) ===== */
+/* ===== Natürlicher Formel-Editor: Baum aus Zeilen (Row) und Knoten (Node) ===== */
 let _rid = 0;
 const NDEF = {frac:2, sqrt:2, sup:1, sub:1, abs:1, int:4, sum:3, prod:3, lim:3, der:2, log:2, floor:1, ceil:1, conj:1, conv:1, rphi:2, pow:2, cart:2, eiphi:1};
 const newRow = (owner, slot) => ({items:[], owner:owner || null, slot:slot || 0, id:++_rid});
@@ -1275,7 +1271,7 @@ Object.assign(CMD, {
   pois:{n:2, p:[sl => ROWS(IT('λ') + OPx('=') + sl(0), IT('P') + PAR(IT('X') + OPx('=') + sl(1)))], vert:{0:[null, 1], 1:[0, null]}, ser:s => 'poissonpmf(' + s[0] + ';' + s[1] + ')'},
   suml:{n:1, p:[SIGL, 0], ser:s => 'summe(' + s[0] + ')'},
 });
-function edTpl(ed, k){              // Vorlage einfügen; Vorhandenes links vom Cursor wird in das erste Feld übernommen (Casio-Stil)
+function edTpl(ed, k){              // Vorlage einfügen; Vorhandenes links vom Cursor wird in das erste Feld übernommen
   const T = CMD[k]; edBeforeInsert(ed, 'op');
   const node = mkNode('tpl', {k}), {row, idx} = ed.cur;
   const taken = (T.grab && idx > 0) ? row.items.splice(0, idx) : [];
@@ -1339,7 +1335,7 @@ function edVert(ed, dir){          // dir: -1 = hoch, +1 = runter
   }
 }
 /* ---- Einfügen ---- */
-function edBeforeInsert(ed, kind){   // Casio-Verhalten: nach „=“ beginnt eine neue Rechnung (Operatoren verwenden Ans)
+function edBeforeInsert(ed, kind){   // nach „=“ beginnt eine neue Rechnung (Operatoren verwenden Ans)
   if (!ed.done) return;
   ed.done = false;
   const op = kind === 'op';
@@ -1482,7 +1478,7 @@ function edBackspace(ed){
   else edLeft(ed);
 }
 function edClear(ed){ ed.root.items.length = 0; ed.cur = {row:ed.root, idx:0}; ed.done = false; }
-/* Eingabe von der System-Tastatur: ^ / _ erzeugen Strukturen wie bei MathQuill */
+/* Eingabe von der System-Tastatur: ^ / _ erzeugen Strukturen */
 function edType(ed, c){
   if (c === '^') return edSup(ed, null);
   if (c === '/') return edFrac(ed);
@@ -1754,7 +1750,7 @@ function holdRepeat(k, fn){
   ['pointerup','pointerleave','pointercancel'].forEach(ev => k.addEventListener(ev, stop));
 }
 
-/* ===== Natürlicher Formel-Editor (Eingabe wie beim Casio fx-991DE X) ===== */
+/* ===== Natürlicher Formel-Editor (Eingabe) ===== */
 const MFB = $('#mf'), MFIN = $('#mfin'); let ED = edNew(), kbOn = false;
 function fitField(){
   let s = 26; MFB.style.fontSize = s + 'px';
@@ -3118,7 +3114,7 @@ function unitsInit(){
   unitsReady = true; renderUnits(); renderConv();
 }
 
-/* ===== Casio-Modi (MENU): Komplex, Basis-N, Matrix, Vektor, Statistik, Verteilung, Tabelle, Tabellenkalkulation, Gleichung, Ungleichung, Verifizieren, Verhältnisse + CALC / SOLVE / CONST ===== */
+/* ===== Modi: Komplexe Zahlen, Zahlensysteme, Matrizen, Vektoren, Statistik, Wahrscheinlichkeit, Wertetabelle, Tabellenblatt, Gleichungen, Ungleichungen, Aussage prüfen, Proportion + Werkzeuge ===== */
 const h = (tag, a, ...c) => { const e = document.createElement(tag);
   if (a) for (const k in a){ const v = a[k]; if (k === 'cls') e.className = v; else if (k === 'html') e.innerHTML = v; else if (k === 'value' || k === 'checked' || k === 'disabled') e[k] = v; else if (k.slice(0, 2) === 'on') e[k] = v; else e.setAttribute(k, v); }
   c.flat(9).forEach(x => { if (x !== null && x !== undefined && x !== false) e.append(x instanceof Node ? x : document.createTextNode(String(x))); }); return e; };
@@ -3141,17 +3137,38 @@ const ev = text => post('/api/eval', {text});
 function busyBtn(btn, fn){ btn.onclick = async () => { if (btn.disabled) return; btn.disabled = true; const t = btn.textContent; btn.textContent = '⏳'; buzz(); try { await fn(); } catch(e){ } btn.disabled = false; btn.textContent = t; }; return btn; }
 
 /* ---------- Menü ---------- */
-const ICON = {calc:'×÷<br>+−', cmplx:'<i>i</i>∠', basis:'<small>2 8<br>10 16</small>', mat:'[▫▫<br>▫▫]', vec:'<svg viewBox="0 0 24 24"><path d="M5 19L19 5M9 5h10v10" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>', stat:'<svg viewBox="0 0 24 24"><path d="M4 20V12h3v8M10.5 20V6h3v14M17 20v-9h3v9" fill="currentColor"/></svg>', dist:'<svg viewBox="0 0 24 24"><path d="M2 20h20M3 20C7 20 8 4 12 4s5 16 9 16" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
-  table:'<svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 9h18M3 14h18M9 4v16M15 4v16" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>', sheet:'<svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 9h18M9 4v16" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
-  eqn:'<small>xy<br>=0</small>', ineq:'<small>xy<br>&gt;0</small>', verify:'✓?', ratio:'▫/▫'};
-const MODES = [['1','Berechnungen','calc'], ['2','Komplex','cmplx'], ['3','Basis-N','basis'], ['4','Matrix','mat'], ['5','Vektor','vec'], ['6','Statistik','stat'], ['7','Verteilung','dist'], ['8','Tabelle','table'], ['9','Tabellen-kalkulation','sheet'], ['A','Gleichung / Funktion','eqn'], ['B','Ungleichung','ineq'], ['C','Verifizieren','verify'], ['D','Verhältnisse','ratio']];
-const EXTRA = [['CALC','Variablen','calcdlg'], ['SOLVE','Gleichung lösen','solvedlg'], ['OPTN','Optionen','optn'], ['CONST','Konstanten','constdlg'], ['SETUP','Einstellung','setup']];
+const mIc = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+const ICON = {
+  calc:mIc('<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 8h7M8.5 12.5h1.5M12 12.5h1.5M15 12.5h.5M8.5 16.5h1.5M12 16.5h1.5M15 16.5h.5"/>'),
+  cmplx:mIc('<path d="M3 12h18M12 3v18"/><circle cx="17" cy="7" r="1.7"/><path d="M12 12l4-4"/>'),
+  basis:mIc('<text x="12" y="14.8" text-anchor="middle" font-size="7" font-family="ui-monospace,monospace" font-weight="800" fill="currentColor" stroke="none">1010</text><rect x="2.5" y="6.5" width="19" height="11" rx="3"/>'),
+  verify:mIc('<circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l3 3 5-6"/>'),
+  mat:mIc('<path d="M8 4H5v16h3M16 4h3v16h-3"/><circle cx="10" cy="9" r="1"/><circle cx="14" cy="9" r="1"/><circle cx="10" cy="15" r="1"/><circle cx="14" cy="15" r="1"/>'),
+  vec:mIc('<path d="M5 19L18 6M10 6h8v8"/>'),
+  eqn:mIc('<path d="M5 9h14M5 15h14"/>'),
+  ineq:mIc('<path d="M16 5L7 11l9 6M7 20h10"/>'),
+  ratio:mIc('<circle cx="8" cy="8" r="2"/><circle cx="16" cy="16" r="2"/><path d="M18 5L6 19"/>'),
+  stat:mIc('<path d="M4 20h16M6 16l4-5 3 3 5-7"/><circle cx="6" cy="16" r="1"/><circle cx="10" cy="11" r="1"/><circle cx="13" cy="14" r="1"/><circle cx="18" cy="7" r="1"/>'),
+  dist:mIc('<path d="M3 19h18M4 19c3 0 3-12 8-12s5 12 8 12"/>'),
+  table:mIc('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M10 9v11"/>'),
+  sheet:mIc('<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 10h17M3.5 14.5h17M9 5v14M15 5v14"/>'),
+  calcdlg:mIc('<path d="M4 7h10M4 12h16M4 17h10"/><circle cx="17" cy="7" r="1.5"/>'),
+  solvedlg:mIc('<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4M8.5 11h5"/>'),
+  optn:mIc('<circle cx="12" cy="12" r="3"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/>'),
+  constdlg:mIc('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17"/>'),
+  setup:mIc('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>')};
+const MENUGROUPS = [
+  ['Rechnen', [['calc', 'Standard-Rechner', 'Formeln und Terme'], ['cmplx', 'Komplexe Zahlen', 'a + bi · Betrag ∠ Winkel'], ['basis', 'Zahlensysteme', 'dezimal · hex · binär · oktal'], ['verify', 'Aussage prüfen', 'stimmt / stimmt nicht']]],
+  ['Algebra', [['mat', 'Matrizen', 'bis 4 × 4'], ['vec', 'Vektoren', 'in 2D und 3D'], ['eqn', 'Gleichungen', 'Systeme und Polynome'], ['ineq', 'Ungleichungen', 'Lösungsbereiche'], ['ratio', 'Proportion', 'Dreisatz mit Unbekannter']]],
+  ['Daten', [['stat', 'Statistik', 'Kennzahlen, Regression'], ['dist', 'Wahrscheinlichkeit', 'Normal, Binomial, Poisson'], ['table', 'Wertetabelle', 'f(x) und g(x)'], ['sheet', 'Tabellenblatt', 'Zellen mit Formeln']]]];
+const TOOLLIST = [['calcdlg', 'Werte einsetzen', 'Variablen des Ausdrucks'], ['solvedlg', 'Nullstelle suchen', 'mit Startwert'], ['optn', 'Zusatzfunktionen', 'polar, runden, Zufall, Speicher'], ['constdlg', 'Naturkonstanten', '47 Werte zum Einfügen'], ['setup', 'Einstellungen', 'Winkel, Format, Design']];
 let curMode = 'calc';
 function openMenu(on){ $('#msheet').classList.toggle('on', on); $('#back2').classList.toggle('on', on); if (on) buildMenu(); }
 function closeDlg(){ $('#dsheet').classList.remove('on'); if (!$('#msheet').classList.contains('on')) $('#back2').classList.remove('on'); }
 function buildMenu(){ const g = $('#mgrid'); g.innerHTML = '';
-  MODES.forEach(a => g.append(h('button', {cls:'mtile' + (a[2] === curMode ? ' on' : ''), onclick:() => { buzz(); openMode(a[2]); }}, h('span', {cls:'mkey'}, a[0]), h('span', {cls:'mic', html:ICON[a[2]]}), h('span', {cls:'mnm'}, a[1]))));
-  const x = $('#mextra'); x.innerHTML = ''; EXTRA.forEach(a => x.append(h('button', {cls:'mtile xt', onclick:() => { buzz(); openMode(a[2]); }}, h('span', {cls:'mic bigl'}, a[0]), h('span', {cls:'mnm'}, a[1])))); }
+  const row = (a, extra) => h('button', {cls:'mrow' + (extra || '') + (a[0] === curMode ? ' on' : ''), onclick:() => { buzz(); openMode(a[0]); }}, h('span', {cls:'mbadge', html:ICON[a[0]]}), h('span', {cls:'mtxt'}, h('b', null, a[1]), h('small', null, a[2])));
+  MENUGROUPS.forEach(grp => g.append(h('div', {cls:'mhead'}, grp[0]), h('div', {cls:'mlist'}, grp[1].map(a => row(a)))));
+  const x = $('#mextra'); x.innerHTML = ''; x.append(h('div', {cls:'mhead'}, 'Werkzeuge'), h('div', {cls:'mlist'}, TOOLLIST.map(a => row(a, ' tl')))); }
 function setMode(m){ curMode = m; const r = $('#modeRow'); r.innerHTML = '';
   if (m === 'cmplx') r.append(h('button', {cls:'mtag', onclick:() => { st.cx = st.cx === 'polar' ? 'cart' : 'polar'; saveSet(); setMode('cmplx'); buzz(); }}, 'Komplex · ' + (st.cx === 'polar' ? 'r∠θ' : 'a+bi') + ' ⇄'), h('button', {cls:'mtag xc', onclick:() => { setMode('calc'); selectTab(0); }}, '✕')); }
 function showTools(){ $$('.view').forEach(x => x.classList.toggle('on', x.id === 'v-tools')); document.body.dataset.view = 'tools'; curView = 'tools'; $('main').scrollTo({top:0}); }
@@ -3184,19 +3201,20 @@ function gridTool(b, cfg){
     showRes(out, await ev(expr.value)); };
   b.append(h('div', {cls:'tlead'}, cfg.lead), tabs, dims, grid, h('div', {cls:'lb'}, 'Rechnung'), expr, chipRow(cfg.chips, expr), busyBtn(h('button', {cls:'btn acc tgo'}, 'Berechnen'), run), out);
   expr.onkeydown = e => { if (e.key === 'Enter') run(); }; draw(); }
-TOOLS.mat = {title:'Matrix', build(b){ gridTool(b, {key:'qm_mats', names:['A', 'B', 'C'], label:n => 'Mat' + n, def:'A*B', ph:'z. B. A*B', lead:'MatA, MatB, MatC definieren, dann rechnen.',
-  chips:[['MatA', 'A'], ['MatB', 'B'], ['MatC', 'C'], ['+', '+'], ['−', '-'], ['×', '*'], ['⁻¹', '^(-1)'], ['det', 'det('], ['Aᵀ', 'transp('], ['Rang', 'rang('], ['Spur', 'spur('], ['RREF', 'rref('], ['λ', 'eigenwerte('], ['inv', 'inv('], ['(', '('], [')', ')']]}); }};
-TOOLS.vec = {title:'Vektor', build(b){ gridTool(b, {key:'qm_vecs', vec:true, names:['a', 'b', 'c'], label:n => 'Vct' + n.toUpperCase(), def:'skalar(a;b)', ph:'z. B. kreuz(a;b)', lead:'VctA, VctB, VctC definieren (2 oder 3 Komponenten), dann rechnen.',
-  chips:[['VctA', 'a'], ['VctB', 'b'], ['VctC', 'c'], ['+', '+'], ['−', '-'], ['a·b', 'skalar('], ['a×b', 'kreuz('], ['|a|', 'norm('], ['∠', 'winkel('], ['Einheits-vektor', 'einheitsvektor('], [';', ';'], ['(', '('], [')', ')']]}); }};
+TOOLS.mat = {title:'Matrizen', build(b){ gridTool(b, {key:'qm_mats', names:['A', 'B', 'C'], label:n => 'Matrix ' + n, def:'A*B', ph:'z. B. A*B', lead:'Matrizen A, B und C füllen, dann eine Rechnung eingeben.',
+  chips:[['A', 'A'], ['B', 'B'], ['C', 'C'], ['+', '+'], ['−', '-'], ['×', '*'], ['⁻¹', '^(-1)'], ['det', 'det('], ['Aᵀ', 'transp('], ['Rang', 'rang('], ['Spur', 'spur('], ['RREF', 'rref('], ['λ', 'eigenwerte('], ['inv', 'inv('], ['(', '('], [')', ')']]}); }};
+TOOLS.vec = {title:'Vektoren', build(b){ gridTool(b, {key:'qm_vecs', vec:true, names:['a', 'b', 'c'], label:n => 'Vektor ' + n, def:'skalar(a;b)', ph:'z. B. kreuz(a;b)', lead:'Vektoren a, b und c füllen (2 oder 3 Komponenten), dann rechnen.',
+  chips:[['a', 'a'], ['b', 'b'], ['c', 'c'], ['+', '+'], ['−', '-'], ['a·b', 'skalar('], ['a×b', 'kreuz('], ['|a|', 'norm('], ['∠', 'winkel('], ['Einheits-vektor', 'einheitsvektor('], [';', ';'], ['(', '('], [')', ')']]}); }};
 
 /* ---------- Statistik ---------- */
-const STYPES = [['1', '1-Var'], ['lin', 'a+bX'], ['quad', 'a+bX+cX²'], ['ln', 'a+b·lnX'], ['exp', 'a·e^(bX)'], ['ab', 'a·b^X'], ['pot', 'a·X^b'], ['inv', 'a+b/X']];
+const STYPES = [['1', 'Eine Variable'], ['lin', 'Linear'], ['quad', 'Quadratisch'], ['ln', 'Logarithmisch'], ['exp', 'Exponential (e)'], ['ab', 'Exponential (b)'], ['pot', 'Potenz'], ['inv', 'Reziprok']];
+const STFORM = {'1':'Kennzahlen einer Messreihe', lin:'y = a + b·x', quad:'y = a + b·x + c·x²', ln:'y = a + b·ln x', exp:'y = a·e^(b·x)', ab:'y = a·b^x', pot:'y = a·x^b', inv:'y = a + b/x'};
 TOOLS.stat = {title:'Statistik', build(b){
   const S = lsGet('qm_stat', null) || {type:'1', freq:false, est:'', rows:[['', '', ''], ['', '', ''], ['', '', ''], ['', '', ''], ['', '', ''], ['', '', '']]};
   const save = () => lsSet('qm_stat', S); const head = h('div'), tbl = h('div', {cls:'tscroll'}), out = h('div', {cls:'tres'}), estBox = h('div');
   const two = () => S.type !== '1';
-  const draw = () => { head.replaceChildren(segBtns(STYPES, S.type, v => { S.type = v; save(); draw(); }), h('label', {cls:'chk'}, h('input', {type:'checkbox', checked:S.freq, onchange:e => { S.freq = e.target.checked; save(); draw(); }}), ' Frequenz (Freq)'));
-    const cols = two() ? ['X', 'Y'] : ['X']; if (S.freq) cols.push('Freq'); const idx = two() ? (S.freq ? [0, 1, 2] : [0, 1]) : (S.freq ? [0, 2] : [0]);
+  const draw = () => { head.replaceChildren(segBtns(STYPES, S.type, v => { S.type = v; save(); draw(); }), h('div', {cls:'tlead'}, STFORM[S.type]), h('label', {cls:'chk'}, h('input', {type:'checkbox', checked:S.freq, onchange:e => { S.freq = e.target.checked; save(); draw(); }}), ' Mit Häufigkeiten'));
+    const cols = two() ? ['X', 'Y'] : ['X']; if (S.freq) cols.push('Anzahl'); const idx = two() ? (S.freq ? [0, 1, 2] : [0, 1]) : (S.freq ? [0, 2] : [0]);
     const t = h('table', {cls:'tbl'}); t.append(h('tr', null, h('th'), cols.map(c => h('th', null, c))));
     S.rows.forEach((r, i) => t.append(h('tr', null, h('th', null, i + 1), idx.map(k => { const c = tin(r[k], '', {cls:'tin cell'}); c.oninput = () => { r[k] = c.value; save(); }; return h('td', null, c); }))));
     tbl.replaceChildren(t); };
@@ -3218,14 +3236,14 @@ TOOLS.stat = {title:'Statistik', build(b){
 
 /* ---------- Verteilung ---------- */
 const DIST = {
-  norm:{name:'Normal', modes:{pd:['Dichte (PD)', [['x', 'x', ''], ['sigma', 'σ', '1'], ['mu', 'μ', '0']], v => 'normpdf(' + v.x + ';' + v.mu + ';' + v.sigma + ')'],
-    cd:['Verteilung (CD)', [['lo', 'Untere Grenze', '-oo'], ['hi', 'Obere Grenze', ''], ['sigma', 'σ', '1'], ['mu', 'μ', '0']], v => 'normcdf(' + v.lo + ';' + v.hi + ';' + v.mu + ';' + v.sigma + ')'],
-    inv:['Umkehr (InvN)', [['p', 'Fläche (links)', ''], ['sigma', 'σ', '1'], ['mu', 'μ', '0']], v => 'invnorm(' + v.p + ';' + v.mu + ';' + v.sigma + ')']}},
-  bin:{name:'Binomial', modes:{pd:['Einzelwert P(X=k)', [['x', 'k', ''], ['n', 'n', ''], ['p', 'p', '']], v => 'binompmf(' + v.n + ';' + v.p + ';' + v.x + ')'],
-    cd:['Kumuliert P(X≤k)', [['x', 'k', ''], ['n', 'n', ''], ['p', 'p', '']], v => 'binomcdf(' + v.n + ';' + v.p + ';' + v.x + ')']}},
-  poi:{name:'Poisson', modes:{pd:['Einzelwert P(X=k)', [['x', 'k', ''], ['l', 'λ', '']], v => 'poissonpmf(' + v.l + ';' + v.x + ')'],
-    cd:['Kumuliert P(X≤k)', [['x', 'k', ''], ['l', 'λ', '']], v => 'poissoncdf(' + v.l + ';' + v.x + ')']}}};
-TOOLS.dist = {title:'Verteilung', build(b){
+  norm:{name:'Normal', modes:{pd:['Dichte', [['x', 'x', ''], ['sigma', 'σ', '1'], ['mu', 'μ', '0']], v => 'normpdf(' + v.x + ';' + v.mu + ';' + v.sigma + ')'],
+    cd:['Fläche von … bis', [['lo', 'Untere Grenze', '-oo'], ['hi', 'Obere Grenze', ''], ['sigma', 'σ', '1'], ['mu', 'μ', '0']], v => 'normcdf(' + v.lo + ';' + v.hi + ';' + v.mu + ';' + v.sigma + ')'],
+    inv:['Quantil (Umkehrung)', [['p', 'Fläche (links)', ''], ['sigma', 'σ', '1'], ['mu', 'μ', '0']], v => 'invnorm(' + v.p + ';' + v.mu + ';' + v.sigma + ')']}},
+  bin:{name:'Binomial', modes:{pd:['Einzelwahrscheinlichkeit', [['x', 'k', ''], ['n', 'n', ''], ['p', 'p', '']], v => 'binompmf(' + v.n + ';' + v.p + ';' + v.x + ')'],
+    cd:['Summe bis k', [['x', 'k', ''], ['n', 'n', ''], ['p', 'p', '']], v => 'binomcdf(' + v.n + ';' + v.p + ';' + v.x + ')']}},
+  poi:{name:'Poisson', modes:{pd:['Einzelwahrscheinlichkeit', [['x', 'k', ''], ['l', 'λ', '']], v => 'poissonpmf(' + v.l + ';' + v.x + ')'],
+    cd:['Summe bis k', [['x', 'k', ''], ['l', 'λ', '']], v => 'poissoncdf(' + v.l + ';' + v.x + ')']}}};
+TOOLS.dist = {title:'Wahrscheinlichkeit', build(b){
   const D = lsGet('qm_dist', null) || {t:'norm', m:'pd', v:{}}; const save = () => lsSet('qm_dist', D);
   const head = h('div'), form = h('div'), out = h('div', {cls:'tres'});
   const draw = () => { if (!DIST[D.t].modes[D.m]) D.m = 'pd'; const M = DIST[D.t].modes[D.m];
@@ -3235,15 +3253,15 @@ TOOLS.dist = {title:'Verteilung', build(b){
   b.append(head, form, busyBtn(h('button', {cls:'btn acc tgo'}, 'Berechnen'), go2), out); draw(); }};
 
 /* ---------- Tabelle ---------- */
-TOOLS.table = {title:'Tabelle', build(b){
+TOOLS.table = {title:'Wertetabelle', build(b){
   const T = lsGet('qm_tbl', null) || {f:'x^2', g:'', x0:'0', x1:'5', step:'1'}; const save = () => lsSet('qm_tbl', T); const out = h('div', {cls:'tres'});
   const row = (lab, key, ph) => { const i = tin(T[key], ph); i.oninput = () => { T[key] = i.value; save(); }; return h('div', {cls:'frow'}, h('span', {cls:'lb w'}, lab), i); };
   const run = async () => { const r = await post('/api/table', {f:T.f, g:T.g, x0:T.x0, x1:T.x1, step:T.step}); if (r.error || r.kind === 'err'){ showRes(out, r); return; }
     const t = h('table', {cls:'tbl'}); t.append(h('tr', null, h('th', null, 'x'), r.keys.map(k => h('th', null, k + '(x)')))); r.rows.forEach(rw => t.append(h('tr', null, h('td', null, fmtNum(rw.x)), r.keys.map(k => h('td', null, fmtNum(rw[k])))))); out.replaceChildren(h('div', {cls:'tscroll tall'}, t)); };
   b.append(row('f(x)', 'f', 'z. B. x^2-3'), row('g(x)', 'g', 'optional'), row('Start', 'x0', '0'), row('Ende', 'x1', '5'), row('Schritt', 'step', '1'), busyBtn(h('button', {cls:'btn acc tgo'}, 'Tabelle erstellen'), run), out); }};
 
-/* ---------- Tabellenkalkulation ---------- */
-TOOLS.sheet = {title:'Tabellenkalkulation', build(b){
+/* ---------- Tabellenblatt ---------- */
+TOOLS.sheet = {title:'Tabellenblatt', build(b){
   const cells = lsGet('qm_sheet', {}), COLS = ['A', 'B', 'C', 'D', 'E'], NR = 20, vcell = {}; let timer = null;
   const info = h('div', {cls:'lab'}, 'Zahlen oder Formeln mit „=“, z. B. =A1+B1 oder =summe(A1:A5)'); const t = h('table', {cls:'tbl sht'}); t.append(h('tr', null, h('th'), COLS.map(c => h('th', null, c))));
   async function recalc(){ const r = await post('/api/sheet', {cells}); if (r.error){ info.textContent = r.error; return; } info.textContent = 'Zahlen oder Formeln mit „=“, z. B. =A1+B1 oder =summe(A1:A5)';
@@ -3255,7 +3273,7 @@ TOOLS.sheet = {title:'Tabellenkalkulation', build(b){
 /* ---------- Gleichung / Funktion + Ungleichung ---------- */
 const VN = ['x', 'y', 'z', 't'], PN = ['a', 'b', 'c', 'd', 'e'];
 const polyText = (c, n) => { const t = []; for (let i = 0; i <= n; i++){ const e = n - i; t.push('(' + (String(c[i] || '').trim() || '0') + ')' + (e === 0 ? '' : e === 1 ? '*x' : '*x^' + e)); } return t.join('+'); };
-TOOLS.eqn = {title:'Gleichung / Funktion', build(b){
+TOOLS.eqn = {title:'Gleichungen', build(b){
   const E = lsGet('qm_eqn', null) || {k:'lgs2', c:{}}; const save = () => lsSet('qm_eqn', E); const head = h('div'), form = h('div'), out = h('div', {cls:'tres'});
   const KINDS = [['lgs2', '2 Unbek.'], ['lgs3', '3 Unbek.'], ['lgs4', '4 Unbek.'], ['p2', 'Polynom 2'], ['p3', 'Polynom 3'], ['p4', 'Polynom 4']];
   const val = key => E.c[key] || '';
@@ -3268,7 +3286,7 @@ TOOLS.eqn = {title:'Gleichung / Funktion', build(b){
     else { const n = +E.k.slice(1), c = []; for (let i = 0; i <= n; i++) c.push(val(E.k + PN[i])); text = polyText(c, n) + '=0'; }
     showRes(out, await ev(text)); };
   b.append(head, form, busyBtn(h('button', {cls:'btn acc tgo'}, 'Lösen'), run), out); draw(); }};
-TOOLS.ineq = {title:'Ungleichung', build(b){
+TOOLS.ineq = {title:'Ungleichungen', build(b){
   const E = lsGet('qm_ineq', null) || {n:2, op:'>', c:{}}; const save = () => lsSet('qm_ineq', E); const head = h('div'), form = h('div'), out = h('div', {cls:'tres'});
   const OPS = [['<', '<'], ['>', '>'], ['<=', '≤'], ['>=', '≥']];
   const draw = () => { head.replaceChildren(segBtns([[2, 'Grad 2'], [3, 'Grad 3'], [4, 'Grad 4']], +E.n, v => { E.n = +v; save(); draw(); out.replaceChildren(); }), segBtns(OPS, E.op, v => { E.op = v; save(); draw(); }));
@@ -3276,26 +3294,26 @@ TOOLS.ineq = {title:'Ungleichung', build(b){
   const run = async () => { const c = []; for (let i = 0; i <= E.n; i++) c.push(E.c[E.n + PN[i]] || ''); showRes(out, await ev(polyText(c, E.n) + E.op + '0')); };
   b.append(head, form, busyBtn(h('button', {cls:'btn acc tgo'}, 'Lösen'), run), out); draw(); }};
 
-/* ---------- Verifizieren ---------- */
-TOOLS.verify = {title:'Verifizieren', build(b){
+/* ---------- Aussage prüfen ---------- */
+TOOLS.verify = {title:'Aussage prüfen', build(b){
   const i = tin(lsGet('qm_ver', ''), 'z. B. sin(30)=1/2   oder   2^10>1000'), out = h('div', {cls:'tres'});
   const run = async () => { lsSet('qm_ver', i.value); const r = await ev(i.value); if (r.kind === 'err'){ showRes(out, r); return; }
-    const t = r.main || ''; if (/Wahr|Allgemeing/i.test(t)) out.replaceChildren(h('div', {cls:'tbig ok'}, 'WAHR')); else if (/Falsch|Keine L/i.test(t)) out.replaceChildren(h('div', {cls:'tbig no'}, 'FALSCH'));
+    const t = r.main || ''; if (/Wahr|Allgemeing/i.test(t)) out.replaceChildren(h('div', {cls:'tbig ok'}, 'STIMMT')); else if (/Falsch|Keine L/i.test(t)) out.replaceChildren(h('div', {cls:'tbig no'}, 'STIMMT NICHT'));
     else { showRes(out, r); out.prepend(h('div', {cls:'lab'}, 'Aussage enthält Variablen – Lösungsmenge:')); } };
   i.onkeydown = e => { if (e.key === 'Enter') run(); };
-  b.append(h('div', {cls:'tlead'}, 'Aussage mit =, <, >, ≤ oder ≥ eingeben – der Rechner prüft, ob sie wahr ist.'), i, chipRow([['=', '='], ['<', '<'], ['>', '>'], ['≤', '<='], ['≥', '>='], ['(', '('], [')', ')'], ['√', 'sqrt('], ['sin', 'sin('], ['^', '^']], i), busyBtn(h('button', {cls:'btn acc tgo'}, 'Prüfen'), run), out); }};
+  b.append(h('div', {cls:'tlead'}, 'Eine Aussage mit =, <, >, ≤ oder ≥ eingeben – der Rechner prüft, ob sie stimmt.'), i, chipRow([['=', '='], ['<', '<'], ['>', '>'], ['≤', '<='], ['≥', '>='], ['(', '('], [')', ')'], ['√', 'sqrt('], ['sin', 'sin('], ['^', '^']], i), busyBtn(h('button', {cls:'btn acc tgo'}, 'Prüfen'), run), out); }};
 
-/* ---------- Verhältnisse ---------- */
-TOOLS.ratio = {title:'Verhältnisse', build(b){
+/* ---------- Proportion ---------- */
+TOOLS.ratio = {title:'Proportion', build(b){
   const R = lsGet('qm_ratio', null) || {f:'colon', v:['', '', '', '']}; const save = () => lsSet('qm_ratio', R); const head = h('div'), form = h('div'), out = h('div', {cls:'tres'});
-  const draw = () => { head.replaceChildren(segBtns([['colon', 'A : B = X : D'], ['frac', 'A / B = X / D']], R.f, v => { R.f = v; save(); draw(); out.replaceChildren(); }));
-    const mk = k => { const i = tin(R.v[k], 'X', {cls:'tin cf'}); i.oninput = () => { R.v[k] = i.value; save(); }; return i; }; const op = R.f === 'colon' ? ':' : '/';
-    form.replaceChildren(h('div', {cls:'tlead'}, 'Genau ein Feld leer lassen – das ist die gesuchte Größe X.'), h('div', {cls:'lrow ratio'}, mk(0), h('span', {cls:'vn'}, op), mk(1), h('span', {cls:'vn'}, '='), mk(2), h('span', {cls:'vn'}, op), mk(3))); };
-  const run = async () => { const e = R.v.map((x, k) => [x.trim(), k]).filter(a => a[0] === ''); if (e.length !== 1){ showRes(out, {kind:'err', msg:'Genau ein Feld muss leer sein (das ist X).'}); return; }
+  const draw = () => { head.replaceChildren(segBtns([['colon', 'Schreibweise  a : b = c : d'], ['frac', 'Schreibweise  a / b = c / d']], R.f, v => { R.f = v; save(); draw(); out.replaceChildren(); }));
+    const mk = k => { const i = tin(R.v[k], 'gesucht', {cls:'tin cf'}); i.oninput = () => { R.v[k] = i.value; save(); }; return i; }; const op = R.f === 'colon' ? ':' : '/';
+    form.replaceChildren(h('div', {cls:'tlead'}, 'Genau ein Feld leer lassen – dieser Wert wird berechnet.'), h('div', {cls:'lrow ratio'}, mk(0), h('span', {cls:'vn'}, op), mk(1), h('span', {cls:'vn'}, '='), mk(2), h('span', {cls:'vn'}, op), mk(3))); };
+  const run = async () => { const e = R.v.map((x, k) => [x.trim(), k]).filter(a => a[0] === ''); if (e.length !== 1){ showRes(out, {kind:'err', msg:'Genau ein Feld muss leer bleiben (der gesuchte Wert).'}); return; }
     const w = R.v.map(x => x.trim() === '' ? 'x' : '(' + x.trim() + ')'); showRes(out, await ev('loese(' + w[0] + '/' + w[1] + '=' + w[2] + '/' + w[3] + ';x)')); };
   b.append(head, form, busyBtn(h('button', {cls:'btn acc tgo'}, 'Berechnen'), run), out); draw(); }};
 
-/* ---------- Basis-N (wie Casio: 32 Bit, DEZ/HEX/BIN/OKT, and/or/xor/xnor/not/neg) ---------- */
+/* ---------- Zahlensysteme (32 Bit, dezimal/hex/binär/oktal, and/or/xor/xnor/not/neg) ---------- */
 function bnEval(src, base){
   const s = src.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-'), toks = [], W = v => BigInt.asIntN(32, v), digs = '0123456789ABCDEF'.slice(0, base); let i = 0;
   while (i < s.length){ const c = s[i]; if (/\s/.test(c)){ i++; continue; }
@@ -3315,45 +3333,45 @@ function bnEval(src, base){
   if (!toks.length) throw new Error('Syntax ERROR'); const r = orx(); if (p < toks.length) throw new Error('Syntax ERROR'); return r; }
 function bnForms(v){ const u = BigInt.asUintN(32, v), n = v < 0n, u2 = (n ? u : v);
   const bin = (() => { let s = u2.toString(2); s = s.padStart(Math.ceil(s.length / 4) * 4, '0'); return s.replace(/(.{4})(?=.)/g, '$1 '); })();
-  return [[10, 'DEZ', v.toString()], [16, 'HEX', u2.toString(16).toUpperCase()], [2, 'BIN', bin], [8, 'OKT', u2.toString(8)]]; }
-TOOLS.basis = {title:'Basis-N', build(b){
+  return [[10, 'Dezimal', v.toString()], [16, 'Hex', u2.toString(16).toUpperCase()], [2, 'Binär', bin], [8, 'Oktal', u2.toString(8)]]; }
+TOOLS.basis = {title:'Zahlensysteme', build(b){
   let base = lsGet('qm_bnbase', 10); const disp = tin('', 'Ausdruck in der gewählten Basis', {inputmode:'none'}), out = h('div', {cls:'tres'}), seg = h('div'), pad = h('div', {cls:'bnk'});
   const run = () => { lsSet('qm_bnbase', base); try { const v = bnEval(disp.value, base); out.replaceChildren(h('div', {cls:'bnr'}, bnForms(v).map(a => h('div', {cls:'bnl' + (a[0] === base ? ' on' : '')}, h('span', {cls:'k'}, a[1]), h('span', {cls:'v'}, a[2]))))); } catch(e){ out.replaceChildren(h('pre', {cls:'terr'}, e.message || 'Fehler')); } };
-  const draw = () => { seg.replaceChildren(segBtns([[10, 'DEC'], [16, 'HEX'], [2, 'BIN'], [8, 'OCT']], base, v => { base = +v; lsSet('qm_bnbase', base); draw(); }));
+  const draw = () => { seg.replaceChildren(segBtns([[10, 'Dezimal'], [16, 'Hex'], [2, 'Binär'], [8, 'Oktal']], base, v => { base = +v; lsSet('qm_bnbase', base); draw(); }));
     const keys = []; '0123456789ABCDEF'.split('').forEach(d => keys.push([d, d, '0123456789ABCDEF'.indexOf(d) < base]));
     [['(', '(', 1], [')', ')', 1], ['+', '+', 1], ['−', '-', 1], ['×', '*', 1], ['÷', '/', 1], ['and', ' and ', 1], ['or', ' or ', 1], ['xor', ' xor ', 1], ['xnor', ' xnor ', 1], ['not', ' not ', 1], ['neg', ' neg ', 1]].forEach(k => keys.push(k));
     pad.replaceChildren(...keys.map(k => h('button', {cls:'bk' + (k[2] ? '' : ' off'), disabled:!k[2], onclick:() => { buzz(4); insertAt(disp, k[1]); }}, k[0])), h('button', {cls:'bk del', onclick:() => { buzz(4); disp.value = disp.value.slice(0, -1); }}, 'DEL'), h('button', {cls:'bk del', onclick:() => { buzz(); disp.value = ''; out.replaceChildren(); }}, 'AC'), h('button', {cls:'bk acc', onclick:() => { buzz(); run(); }}, '='));
     if (disp.value) run(); };
   disp.onkeydown = e => { if (e.key === 'Enter') run(); };
-  b.append(h('div', {cls:'tlead'}, '32-Bit-Rechnung wie beim Casio: Zahlen in der gewählten Basis eingeben (Rang: not/neg, × ÷, + −, and, or/xor/xnor).'), seg, disp, pad, out); draw(); }};
+  b.append(h('div', {cls:'tlead'}, 'Rechnet mit 32-Bit-Ganzzahlen. Zahlen in der gewählten Basis eingeben; Verknüpfungen: not, neg, and, or, xor, xnor.'), seg, disp, pad, out); draw(); }};
 
-/* ---------- Dialoge: CALC, SOLVE, CONST ---------- */
+/* ---------- Dialoge: Werte einsetzen, Nullstelle suchen, Zusatzfunktionen, Naturkonstanten ---------- */
 const CONSTS = __CONSTS__;
 function dlgOpen(title, fn){ $('#dTitle').textContent = title; const body = $('#dBody'); body.innerHTML = ''; fn(body); $('#dsheet').classList.add('on'); $('#back2').classList.add('on'); }
 const curExpr = () => inp.value.trim();
 const frow = (lab, i) => h('div', {cls:'frow'}, h('span', {cls:'lb w'}, lab), i);
 async function dlgCalc(){ const text = curExpr();
-  if (!text){ dlgOpen('CALC', b => b.append(h('div', {cls:'tlead'}, 'Erst im Rechner einen Ausdruck mit Variablen eingeben (z. B. 2x+y), dann CALC drücken.'))); return; }
+  if (!text){ dlgOpen('Werte einsetzen', b => b.append(h('div', {cls:'tlead'}, 'Erst im Rechner einen Ausdruck mit Variablen eingeben (z. B. 2x+y), dann „Werte einsetzen“ öffnen.'))); return; }
   const cv = await post('/api/calcvars', {text}), vs = cv.vars || [];
-  dlgOpen('CALC', b => { const out = h('div', {cls:'tres'}), ins = {}; b.append(h('div', {cls:'tlead mono'}, text)); if (!vs.length) b.append(h('div', {cls:'lab'}, 'Der Ausdruck enthält keine Variablen.'));
+  dlgOpen('Werte einsetzen', b => { const out = h('div', {cls:'tres'}), ins = {}; b.append(h('div', {cls:'tlead mono'}, text)); if (!vs.length) b.append(h('div', {cls:'lab'}, 'Der Ausdruck enthält keine Variablen.'));
     vs.forEach(v => { ins[v.name] = tin(v.value, 'Wert'); b.append(frow(v.name + ' =', ins[v.name])); });
     b.append(busyBtn(h('button', {cls:'btn acc tgo'}, 'Berechnen'), async () => { const values = {}; Object.keys(ins).forEach(k => values[k] = ins[k].value); showRes(out, await post('/api/calc', {text, values})); }), out); }); }
 function dlgSolve(){ const text = curExpr();
-  dlgOpen('SOLVE', b => { if (!text){ b.append(h('div', {cls:'tlead'}, 'Erst im Rechner eine Gleichung eingeben (z. B. cos(x)=x), dann SOLVE drücken.')); return; }
+  dlgOpen('Nullstelle suchen', b => { if (!text){ b.append(h('div', {cls:'tlead'}, 'Erst im Rechner eine Gleichung eingeben (z. B. cos(x)=x), dann „Nullstelle suchen“ öffnen.')); return; }
     const vr = tin('x', 'Variable'), s0 = tin('1', 'Startwert'), out = h('div', {cls:'tres'});
     b.append(h('div', {cls:'tlead mono'}, text), frow('Variable', vr), frow('Startwert', s0), busyBtn(h('button', {cls:'btn acc tgo'}, 'Lösen'), async () => {
       const k = text.indexOf('='), eqn = k >= 0 ? text : text + '=0', f = k >= 0 ? '(' + text.slice(0, k) + ')-(' + text.slice(k + 1) + ')' : text, v = vr.value.trim() || 'x';
       const r = await ev('nloese(' + f + ';' + v + ';' + (s0.value.trim() || '1') + ')'); const ok = showRes(out, r); if (ok) out.prepend(h('div', {cls:'lab'}, 'Numerische Lösung  ' + v + ' ='));
       const ex = await ev('loese(' + eqn + ';' + v + ')'); if (ex.kind !== 'err'){ out.append(h('div', {cls:'lab'}, 'Exakt')); const bx = h('div'); showRes(bx, ex); out.append(bx); } }), out); }); }
-function dlgOptn(){ dlgOpen('OPTN – Optionen', b => { const out = h('div', {cls:'tres'});
+function dlgOptn(){ dlgOpen('Zusatzfunktionen', b => { const out = h('div', {cls:'tres'});
   const ins = t => () => { press(t); closeDlg(); $('#back2').classList.remove('on'); buzz(); };
   const grid = items => h('div', {cls:'optg'}, items.map(a => h('button', {cls:'chip', onclick:a[1]}, a[0])));
   const run = async t => { buzz(4); showRes(out, await ev(t)); };
   const r1 = tin('1', 'von'), r2 = tin('6', 'bis');
-  b.append(h('div', {cls:'lb'}, 'Umrechnen / Runden / Betrag'), grid([['Pol(', ins('<FN:Pol:pol:2>')], ['Rec(', ins('<FN:Rec:rec:2>')], ['▶DMS', ins('<FN:DMS:dms:1>')], ['DMS→', ins('<FN:DMS:dmsin:3>')], ['Int', ins('<FN:Int:ganzteil:1>')], ['Intg', ins('<FN:Intg:boden:1>')], ['Rnd', ins('<FN:Rnd:rnd:1>')], ['Abs', ins('<ABS>')], ['÷R', ins('<FN:÷R:divrest:2>')]]),
-    h('div', {cls:'lb'}, 'Zufall'), grid([['Ran#', () => run('zufall()')]]), h('div', {cls:'frow'}, h('span', {cls:'lb w'}, 'RanInt#'), r1, r2), grid([['RanInt# würfeln', () => run('ranint(' + r1.value + ';' + r2.value + ')')]]),
-    h('div', {cls:'lb'}, 'Speicher (M)'), grid([['M+', () => run('M+')], ['M−', () => run('M-')], ['MC', () => run('M=0')], ['M einfügen', ins('M')]]), out); }); }
-function dlgConst(){ dlgOpen('CONST – Konstanten', b => { const q = tin('', 'Suchen …'), list = h('div', {cls:'clist'});
+  b.append(h('div', {cls:'lb'}, 'Umwandeln und Runden'), grid([['Polarform', ins('<FN:polar:pol:2>')], ['Kartesisch', ins('<FN:kart:rec:2>')], ['→ Grad·Min·Sek', ins('<FN:gms:dms:1>')], ['Grad·Min·Sek →', ins('<FN:gms^-1:dmsin:3>')], ['Ganzteil', ins('<FN:ganzteil:ganzteil:1>')], ['Abrunden', ins('<FN:boden:boden:1>')], ['Runden', ins('<FN:runde:rnd:1>')], ['Betrag', ins('<ABS>')], ['Rest-Division', ins('<FN:rest:divrest:2>')]]),
+    h('div', {cls:'lb'}, 'Zufall'), grid([['Zufallszahl 0 … 1', () => run('zufall()')]]), h('div', {cls:'frow'}, h('span', {cls:'lb w'}, 'Ganzzahl'), r1, r2), grid([['Würfeln (von … bis)', () => run('ranint(' + r1.value + ';' + r2.value + ')')]]),
+    h('div', {cls:'lb'}, 'Speicher'), grid([['M+', () => run('M+')], ['M−', () => run('M-')], ['MC', () => run('M=0')], ['M einfügen', ins('M')]]), out); }); }
+function dlgConst(){ dlgOpen('Naturkonstanten', b => { const q = tin('', 'Suchen …'), list = h('div', {cls:'clist'});
   const draw = () => { const s = q.value.toLowerCase(); list.replaceChildren(...CONSTS.filter(c => !s || (c[1] + ' ' + c[2] + ' ' + c[0]).toLowerCase().indexOf(s) >= 0).map(c => h('button', {cls:'crow', onclick:() => { press(c[0]); closeDlg(); $('#back2').classList.remove('on'); buzz(); }}, h('span', {cls:'csym'}, c[1]), h('span', {cls:'cnm'}, c[2]), h('span', {cls:'cval'}, c[3].replace('.', st.dec ? ',' : '.') + ' ' + c[4])))); };
   q.oninput = draw; b.append(q, list); draw(); }); }
 
