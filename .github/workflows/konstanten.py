@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Quantumator – physikalische Konstanten (wie CONST beim Casio fx-991DE X), CODATA 2018.
+"""Quantumator – physikalische Konstanten, CODATA 2018 (öffentlich zugängliche Messwerte).
 Spalten: (Kennung im Rechner, Symbol, Name, Wert, Einheit)"""
 
 CONSTANTS = [
