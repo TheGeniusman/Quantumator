@@ -115,9 +115,9 @@ import webbrowser
 
 import einheiten_database as EDB
 try:
-    from konstanten import CONSTANTS as _KC
+    from konstanten import CONSTANTS as _KC, GROUPS as _KG
 except Exception:
-    _KC = []
+    _KC, _KG = [], []
 
 ON_ANDROID = "ANDROID_ARGUMENT" in os.environ or "ANDROID_PRIVATE" in os.environ
 DATA_DIR = os.environ.get("ANDROID_PRIVATE") or os.path.expanduser("~")
@@ -940,6 +940,21 @@ body[data-view=calc] main{overflow:hidden}
 .mtxt b{font-size:12.5px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}
 .mtxt small{font-size:10.5px;color:var(--dim);line-height:1.25}
 @media (min-width:700px),(max-height:520px){.mlist{grid-template-columns:repeat(3,1fr)}}
+.kcbar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:8px;margin:0 0 8px;border:1px solid var(--line2);border-radius:12px;background:var(--kop)}
+.kcin{flex:1;min-width:0;font:600 13px ui-monospace,monospace;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kcfilt{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
+.kcfilt .chip{flex:0 0 auto;white-space:nowrap}
+.chip.on{background:linear-gradient(135deg,var(--kacc),var(--kacc2));color:var(--kaccfg);border-color:var(--kacc)}
+.kcgrid{display:grid;grid-template-columns:1fr;gap:6px}
+.kcard{display:grid;grid-template-columns:58px 1fr auto;grid-template-areas:"s n i" "s v v";gap:2px 10px;align-items:center;text-align:left;border:1.5px solid var(--line2);background:var(--kfn);color:var(--text);padding:8px 10px;border-radius:12px;touch-action:manipulation;width:100%;min-width:0}
+.kcard:active{transform:scale(.98)}
+.kcsym{grid-area:s;display:flex;align-items:center;justify-content:center;height:42px;border-radius:10px;background:linear-gradient(135deg,var(--kacc),var(--kacc2));color:var(--kaccfg);font:700 17px/1 'Times New Roman',Georgia,serif;text-align:center;padding:0 2px;overflow:hidden}
+.kcnm{grid-area:n;font-size:12.5px;font-weight:700;line-height:1.25;min-width:0}
+.kcval{grid-area:v;font:600 12px ui-monospace,monospace;color:var(--dim);word-break:break-all}
+.kcid{grid-area:i;font-size:10.5px;font-weight:700;border:1px solid var(--line2);border-radius:8px;padding:3px 8px;color:var(--dim)}
+.kctoast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:.25s;background:var(--kacc);color:var(--kaccfg);font-weight:800;font-size:13px;padding:9px 16px;border-radius:999px;z-index:30;max-width:90vw;text-align:center}
+.kctoast.on{opacity:1;transform:translate(-50%,0)}
+@media (min-width:700px),(max-height:520px){.kcgrid{grid-template-columns:1fr 1fr}}
 .thead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .thead b{font-size:15px;color:var(--text)}
 .thead .btn{flex:0 0 auto;padding:8px 12px}
@@ -990,11 +1005,6 @@ body[data-view=calc] main{overflow:hidden}
 .bnl{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:var(--inbg);border:1px solid var(--line2);font:700 15px ui-monospace,monospace}
 .bnl.on{border-color:var(--line);background:var(--kop)}
 .bnl .k{color:var(--dim)} .bnl .v{word-break:break-all;text-align:right}
-.clist{display:flex;flex-direction:column;gap:5px;margin-top:8px;max-height:54dvh;overflow:auto}
-.crow{display:grid;grid-template-columns:44px 1fr;grid-template-areas:"s n" "s v";gap:0 8px;text-align:left;border:1px solid var(--line2);background:var(--inbg);color:var(--text);padding:8px 10px;border-radius:10px;touch-action:manipulation}
-.csym{grid-area:s;font:800 17px serif;align-self:center}
-.cnm{grid-area:n;font-size:12.5px;font-weight:700}
-.cval{grid-area:v;font:600 11.5px ui-monospace,monospace;color:var(--dim)}
 .sheet#dsheet{z-index:23}
 #msheet,#dsheet{max-height:92dvh;overflow-y:auto}
 .tbl.sht td{min-width:84px}
@@ -3155,13 +3165,13 @@ const ICON = {
   calcdlg:mIc('<path d="M4 7h10M4 12h16M4 17h10"/><circle cx="17" cy="7" r="1.5"/>'),
   solvedlg:mIc('<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4M8.5 11h5"/>'),
   optn:mIc('<circle cx="12" cy="12" r="3"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/>'),
-  constdlg:mIc('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17"/>'),
+  consts:mIc('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17"/>'),
   setup:mIc('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>')};
 const MENUGROUPS = [
   ['Rechnen', [['calc', 'Standard-Rechner', 'Formeln und Terme'], ['cmplx', 'Komplexe Zahlen', 'a + bi · Betrag ∠ Winkel'], ['basis', 'Zahlensysteme', 'dezimal · hex · binär · oktal'], ['verify', 'Aussage prüfen', 'stimmt / stimmt nicht']]],
   ['Algebra', [['mat', 'Matrizen', 'bis 4 × 4'], ['vec', 'Vektoren', 'in 2D und 3D'], ['eqn', 'Gleichungen', 'Systeme und Polynome'], ['ineq', 'Ungleichungen', 'Lösungsbereiche'], ['ratio', 'Proportion', 'Dreisatz mit Unbekannter']]],
   ['Daten', [['stat', 'Statistik', 'Kennzahlen, Regression'], ['dist', 'Wahrscheinlichkeit', 'Normal, Binomial, Poisson'], ['table', 'Wertetabelle', 'f(x) und g(x)'], ['sheet', 'Tabellenblatt', 'Zellen mit Formeln']]]];
-const TOOLLIST = [['calcdlg', 'Werte einsetzen', 'Variablen des Ausdrucks'], ['solvedlg', 'Nullstelle suchen', 'mit Startwert'], ['optn', 'Zusatzfunktionen', 'polar, runden, Zufall, Speicher'], ['constdlg', 'Naturkonstanten', '47 Werte zum Einfügen'], ['setup', 'Einstellungen', 'Winkel, Format, Design']];
+const TOOLLIST = [['calcdlg', 'Werte einsetzen', 'Variablen des Ausdrucks'], ['solvedlg', 'Nullstelle suchen', 'mit Startwert'], ['optn', 'Zusatzfunktionen', 'polar, runden, Zufall, Speicher'], ['consts', 'Physikalische Konstanten', 'Wert per Tipp einfügen'], ['setup', 'Einstellungen', 'Winkel, Format, Design']];
 let curMode = 'calc';
 function openMenu(on){ $('#msheet').classList.toggle('on', on); $('#back2').classList.toggle('on', on); if (on) buildMenu(); }
 function closeDlg(){ $('#dsheet').classList.remove('on'); if (!$('#msheet').classList.contains('on')) $('#back2').classList.remove('on'); }
@@ -3175,8 +3185,8 @@ function showTools(){ $$('.view').forEach(x => x.classList.toggle('on', x.id ===
 function openMode(id){ openMenu(false); closeDlg();
   if (id === 'calc'){ setMode('calc'); go('calc'); return; }
   if (id === 'cmplx'){ setMode('cmplx'); go('calc'); selectTab(names.indexOf('Komplex')); return; }
-  if (id === 'calcdlg' || id === 'solvedlg' || id === 'constdlg' || id === 'optn') go('calc');
-  if (id === 'calcdlg') return dlgCalc(); if (id === 'solvedlg') return dlgSolve(); if (id === 'constdlg') return dlgConst(); if (id === 'optn') return dlgOptn(); if (id === 'setup'){ openSheet(true); return; }
+  if (id === 'calcdlg' || id === 'solvedlg' || id === 'optn') go('calc');
+  if (id === 'calcdlg') return dlgCalc(); if (id === 'solvedlg') return dlgSolve(); if (id === 'optn') return dlgOptn(); if (id === 'setup'){ openSheet(true); return; }
   const T = TOOLS[id]; if (!T) return; setMode(id); $('#tTitle').textContent = T.title; const body = $('#tBody'); body.innerHTML = ''; T.build(body); showTools(); }
 const TOOLS = {};
 $('#menuBtn').onclick = () => { buzz(); openMenu(true); };
@@ -3345,8 +3355,33 @@ TOOLS.basis = {title:'Zahlensysteme', build(b){
   disp.onkeydown = e => { if (e.key === 'Enter') run(); };
   b.append(h('div', {cls:'tlead'}, 'Rechnet mit 32-Bit-Ganzzahlen. Zahlen in der gewählten Basis eingeben; Verknüpfungen: not, neg, and, or, xor, xnor.'), seg, disp, pad, out); draw(); }};
 
-/* ---------- Dialoge: Werte einsetzen, Nullstelle suchen, Zusatzfunktionen, Naturkonstanten ---------- */
+/* ---------- Dialoge: Werte einsetzen, Nullstelle suchen, Zusatzfunktionen ---------- */
 const CONSTS = __CONSTS__;
+/* ---------- Physikalische Konstanten (eigene Seite): Tippen fügt den Zahlenwert in die Rechner-Eingabe ein ---------- */
+const CONSTGROUPS = __CONSTGROUPS__;
+const SUPD = {'0':'⁰', '1':'¹', '2':'²', '3':'³', '4':'⁴', '5':'⁵', '6':'⁶', '7':'⁷', '8':'⁸', '9':'⁹', '-':'⁻'};
+const splitConst = v => { const m = /^(-?)(\d+(?:\.\d+)?)(?:e([+-]?\d+))?$/i.exec(String(v)); return m ? {neg:m[1] === '-', mant:m[2], exp:m[3] ? parseInt(m[3], 10) : 0} : null; };
+function constText(c){ const p = splitConst(c[3]); if (!p) return c[3] + (c[4] ? '  ' + c[4] : '');
+  let t = (p.neg ? '−' : '') + (st.dec ? p.mant.replace('.', ',') : p.mant); if (p.exp) t += ' × 10' + String(p.exp).split('').map(ch => SUPD[ch] || ch).join(''); return t + (c[4] ? '  ' + c[4] : ''); }
+function putConstValue(c){ const p = splitConst(c[3]); if (!p) return false;
+  if (p.neg) press('−'); for (const ch of p.mant) press(ch === '.' ? '<DEC>' : ch);
+  if (p.exp){ press('×'); press('1'); press('0'); press('<SUP>'); for (const ch of String(p.exp)) press(ch === '-' ? '−' : ch); press('<RIGHT>'); } return true; }
+TOOLS.consts = {title:'Physikalische Konstanten', build(b){
+  const q = tin('', 'Suchen (Name oder Symbol) …'), filt = h('div', {cls:'kcfilt'}), list = h('div'), bar = h('div', {cls:'kcbar'}), toast = h('div', {cls:'kctoast'}), byId = {}; let grp = 'Alle', tt = null;
+  CONSTS.forEach(c => { byId[c[0]] = c; });
+  const upd = () => { const t = mfText(); bar.replaceChildren(h('span', {cls:'kcin'}, t ? t.replace(/\*/g, '·') : 'Eingabe leer'), h('button', {cls:'btn acc', onclick:() => { buzz(); setMode('calc'); go('calc'); }}, 'Zum Rechner ›')); };
+  const say = t => { toast.textContent = t; toast.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('on'), 1500); upd(); };
+  const draw = () => { const s = q.value.trim().toLowerCase();
+    filt.replaceChildren(...['Alle'].concat(CONSTGROUPS.map(g => g[0])).map(n => h('button', {cls:'chip' + (n === grp ? ' on' : ''), onclick:() => { grp = n; draw(); }}, n)));
+    list.replaceChildren(); let total = 0;
+    CONSTGROUPS.forEach(g => { if (grp !== 'Alle' && grp !== g[0]) return;
+      const items = g[1].map(id => byId[id]).filter(c => c && (!s || (c[1] + ' ' + c[2] + ' ' + c[0]).toLowerCase().indexOf(s) >= 0)); if (!items.length) return; total += items.length;
+      list.append(h('div', {cls:'mhead'}, g[0] + ' · ' + items.length), h('div', {cls:'kcgrid'}, items.map(c => h('button', {cls:'kcard', onclick:() => { if (putConstValue(c)){ buzz(10); say('✓ ' + c[2] + ' eingefügt'); } }},
+        h('span', {cls:'kcsym'}, c[1]), h('span', {cls:'kcnm'}, c[2]), h('span', {cls:'kcid', onclick:e => { e.stopPropagation(); press(c[0]); buzz(6); say('✓ Kennung ' + c[0] + ' eingefügt'); }}, 'Name'), h('span', {cls:'kcval'}, constText(c))))));
+    });
+    if (!total) list.append(h('div', {cls:'tlead'}, 'Keine Konstante gefunden.')); };
+  q.oninput = draw; b.append(bar, h('div', {cls:'tlead'}, 'Tippen fügt den Zahlenwert in die Eingabe des Rechners ein. „Name“ fügt stattdessen die Kennung (z. B. c_0) für symbolisches Rechnen ein.'), q, filt, list, toast); upd(); draw(); }};
+
 function dlgOpen(title, fn){ $('#dTitle').textContent = title; const body = $('#dBody'); body.innerHTML = ''; fn(body); $('#dsheet').classList.add('on'); $('#back2').classList.add('on'); }
 const curExpr = () => inp.value.trim();
 const frow = (lab, i) => h('div', {cls:'frow'}, h('span', {cls:'lb w'}, lab), i);
@@ -3371,9 +3406,6 @@ function dlgOptn(){ dlgOpen('Zusatzfunktionen', b => { const out = h('div', {cls
   b.append(h('div', {cls:'lb'}, 'Umwandeln und Runden'), grid([['Polarform', ins('<FN:polar:pol:2>')], ['Kartesisch', ins('<FN:kart:rec:2>')], ['→ Grad·Min·Sek', ins('<FN:gms:dms:1>')], ['Grad·Min·Sek →', ins('<FN:gms^-1:dmsin:3>')], ['Ganzteil', ins('<FN:ganzteil:ganzteil:1>')], ['Abrunden', ins('<FN:boden:boden:1>')], ['Runden', ins('<FN:runde:rnd:1>')], ['Betrag', ins('<ABS>')], ['Rest-Division', ins('<FN:rest:divrest:2>')]]),
     h('div', {cls:'lb'}, 'Zufall'), grid([['Zufallszahl 0 … 1', () => run('zufall()')]]), h('div', {cls:'frow'}, h('span', {cls:'lb w'}, 'Ganzzahl'), r1, r2), grid([['Würfeln (von … bis)', () => run('ranint(' + r1.value + ';' + r2.value + ')')]]),
     h('div', {cls:'lb'}, 'Speicher'), grid([['M+', () => run('M+')], ['M−', () => run('M-')], ['MC', () => run('M=0')], ['M einfügen', ins('M')]]), out); }); }
-function dlgConst(){ dlgOpen('Naturkonstanten', b => { const q = tin('', 'Suchen …'), list = h('div', {cls:'clist'});
-  const draw = () => { const s = q.value.toLowerCase(); list.replaceChildren(...CONSTS.filter(c => !s || (c[1] + ' ' + c[2] + ' ' + c[0]).toLowerCase().indexOf(s) >= 0).map(c => h('button', {cls:'crow', onclick:() => { press(c[0]); closeDlg(); $('#back2').classList.remove('on'); buzz(); }}, h('span', {cls:'csym'}, c[1]), h('span', {cls:'cnm'}, c[2]), h('span', {cls:'cval'}, c[3].replace('.', st.dec ? ',' : '.') + ' ' + c[4])))); };
-  q.oninput = draw; b.append(q, list); draw(); }); }
 
 /* Start */
 $('#helptxt').textContent = HELP;
@@ -3399,6 +3431,7 @@ PAGE = (PAGE_TEMPLATE
         .replace("__KEYPADS__", json.dumps(KEYPADS, ensure_ascii=False))
         .replace("__HELP__", json.dumps(HELP_TEXT, ensure_ascii=False))
         .replace("__CONSTS__", json.dumps([list(c) for c in _KC], ensure_ascii=False))
+        .replace("__CONSTGROUPS__", json.dumps([[g[0], list(g[1])] for g in _KG], ensure_ascii=False))
         .replace("__UNITS__", json.dumps(EDB.DB, ensure_ascii=False)))
 
 
